@@ -164,7 +164,7 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
                 size="lg"
                 className="rounded-full px-6 shadow-[0_10px_24px_-12px_var(--primary)]"
               >
-                <Link href="/join-donor">
+                <Link href="/sign-up">
                   <HeartHandshake />
                   Join as a Donor
                 </Link>
@@ -333,7 +333,7 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
 
                   <SheetClose asChild>
                     <Link
-                      href="/join-donor"
+                      href="/sign-up"
                       className={buttonVariants({
                         size: "lg",
                         className: "w-full rounded-full",
