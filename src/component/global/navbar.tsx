@@ -121,6 +121,10 @@ const Navbar = () => {
     }
   };
 
+  if (pathname.startsWith("/dashboard")) {
+    return null;
+  }
+
   return (
     <nav
       aria-label="Main navigation"
