@@ -3,11 +3,10 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   Droplets,
-  HeartHandshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -36,19 +35,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-
-type NavbarUser = {
-  name?: string;
-  email?: string;
-  avatar?: string;
-};
-
-type NavbarProps = {
-  isSignedIn?: boolean;
-  user?: NavbarUser;
-  onLogout?: () => void;
-};
 
 type NavLink = {
   name: string;
@@ -70,10 +58,11 @@ const navLinks: NavLink[] = [
 
 const logoSource = typeof logo === "string" ? logo : logo.src;
 
-function getInitials(user?: NavbarUser) {
-  const source = user?.name || user?.email || "Blood Bond";
+function getInitials(name?: string | null, email?: string | null) {
+  const source = name || email || "Blood Bond";
   return source
     .split(/\s+/)
+    .filter(Boolean)
     .map((part) => part[0])
     .join("")
     .slice(0, 2)
@@ -101,18 +90,36 @@ function BrandLogo({ compact = false }: { compact?: boolean }) {
   );
 }
 
-const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
+const Navbar = () => {
   const pathname = usePathname();
-  const displayName = user.name || "Donor";
-  const displayEmail = user.email || "Welcome back";
-  const avatarSource = user.avatar || logoSource;
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+
+  const isSignedIn = !!session?.user;
+  const displayName = session?.user?.name || "Donor";
+  const displayEmail = session?.user?.email || "Welcome back";
+  const avatarSource =
+    (session?.user as { avatar?: string | null; image?: string | null } | undefined)
+      ?.avatar ||
+    session?.user?.image ||
+    "";
   const visibleLinks = navLinks.filter(
     (link) => !link.signedInOnly || isSignedIn
   );
 
   const isActive = (href: string) => pathname === href;
 
-  const handleLogout = () => onLogout?.();
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      await authClient.signOut();
+      router.push("/sign-in");
+      router.refresh();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   return (
     <nav
@@ -148,7 +155,9 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
 
         {/* Desktop actions */}
         <div className="hidden items-center gap-2 lg:flex">
-          {!isSignedIn ? (
+          {isPending ? (
+            <div className="h-9 w-24 animate-pulse rounded-full bg-muted" />
+          ) : !isSignedIn ? (
             <>
               <Button
                 asChild
@@ -164,94 +173,73 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
                 size="lg"
                 className="rounded-full px-6 shadow-[0_10px_24px_-12px_var(--primary)]"
               >
-                <Link href="/sign-up">
-                  <HeartHandshake />
-                  Join as a Donor
-                </Link>
+                <Link href="/sign-up">Sign Up</Link>
               </Button>
             </>
           ) : (
-            <>
-              <Button
-                asChild
-                size="lg"
-                className="rounded-full px-6 shadow-[0_10px_24px_-12px_var(--primary)]"
-              >
-                <Link href="/dashboard">
-                  <LayoutDashboard />
-                  Dashboard
-                </Link>
-              </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  aria-label="Open account menu"
+                  className="gap-1.5 rounded-full px-2 pr-2.5 ring-1 ring-border/70 hover:bg-accent"
+                >
+                  <Avatar className="size-8">
+                    <AvatarImage src={avatarSource} alt={displayName} />
+                    <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
+                      {getInitials(displayName, displayEmail)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <ChevronDown className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    aria-label="Open account menu"
-                    className="gap-1.5 rounded-full px-2 pr-2.5 ring-1 ring-border/70 hover:bg-accent"
-                  >
-                    <Avatar className="size-8">
+              <DropdownMenuContent
+                align="end"
+                className="w-64 rounded-xl p-2 shadow-xl ring-1 ring-border/70"
+              >
+                <DropdownMenuLabel className="px-2 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <Avatar size="lg">
                       <AvatarImage src={avatarSource} alt={displayName} />
-                      <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
-                        {getInitials(user)}
+                      <AvatarFallback className="bg-accent font-semibold text-accent-foreground">
+                        {getInitials(displayName, displayEmail)}
                       </AvatarFallback>
                     </Avatar>
-                    <ChevronDown className="text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent
-                  align="end"
-                  className="w-64 rounded-xl p-2 shadow-xl ring-1 ring-border/70"
-                >
-                  <DropdownMenuLabel className="px-2 py-2.5">
-                    <div className="flex items-center gap-3">
-                      <Avatar size="lg">
-                        <AvatarImage src={avatarSource} alt={displayName} />
-                        <AvatarFallback className="bg-accent font-semibold text-accent-foreground">
-                          {getInitials(user)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {displayName}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {displayEmail}
-                        </p>
-                      </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {displayName}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {displayEmail}
+                      </p>
                     </div>
-                  </DropdownMenuLabel>
+                  </div>
+                </DropdownMenuLabel>
 
-                  <DropdownMenuSeparator />
+                <DropdownMenuSeparator />
 
-                  <DropdownMenuItem asChild className="px-3 py-2">
-                    <Link href="/dashboard">
-                      <LayoutDashboard />
-                      Dashboard
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="px-3 py-2">
-                    <Link href="/find-donor">
-                      <UserRound />
-                      Find a Donor
-                    </Link>
-                  </DropdownMenuItem>
+                <DropdownMenuItem asChild className="px-3 py-2">
+                  <Link href="/dashboard">
+                    <LayoutDashboard />
+                    Dashboard
+                  </Link>
+                </DropdownMenuItem>
 
-                  <DropdownMenuSeparator />
+                <DropdownMenuSeparator />
 
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="px-3 py-2"
-                    onSelect={handleLogout}
-                  >
-                    <LogOut />
-                    Log out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="px-3 py-2"
+                  onSelect={handleLogout}
+                  disabled={isLoggingOut}
+                >
+                  <LogOut />
+                  {isLoggingOut ? "Logging out..." : "Log out"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
 
@@ -316,7 +304,9 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
             </nav>
 
             <SheetFooter className="gap-2 border-t border-border/70 p-4">
-              {!isSignedIn ? (
+              {isPending ? (
+                <div className="h-11 w-full animate-pulse rounded-full bg-muted" />
+              ) : !isSignedIn ? (
                 <>
                   <SheetClose asChild>
                     <Link
@@ -339,8 +329,7 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
                         className: "w-full rounded-full",
                       })}
                     >
-                      <HeartHandshake />
-                      Join as a Donor
+                      Sign Up
                     </Link>
                   </SheetClose>
                 </>
@@ -350,7 +339,7 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
                     <Avatar size="lg">
                       <AvatarImage src={avatarSource} alt={displayName} />
                       <AvatarFallback className="bg-background font-semibold text-accent-foreground">
-                        {getInitials(user)}
+                        {getInitials(displayName, displayEmail)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
@@ -381,9 +370,10 @@ const Navbar = ({ isSignedIn = false, user = {}, onLogout }: NavbarProps) => {
                     size="lg"
                     className="w-full rounded-full text-destructive hover:text-destructive"
                     onClick={handleLogout}
+                    disabled={isLoggingOut}
                   >
                     <LogOut />
-                    Log out
+                    {isLoggingOut ? "Logging out..." : "Log out"}
                   </Button>
                 </>
               )}

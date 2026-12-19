@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Droplets, ImagePlus, LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
@@ -104,10 +106,13 @@ const inputClassName =
 const labelClassName = "text-sm font-medium text-foreground";
 
 export default function SignUpPage() {
+  const router = useRouter();
   const [form, setForm] = React.useState<FormState>(initialForm);
   const [avatarPreview, setAvatarPreview] = React.useState<string>("");
   const [avatarUploading, setAvatarUploading] = React.useState(false);
   const [avatarError, setAvatarError] = React.useState<string>("");
+  const [error, setError] = React.useState<string>("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -126,7 +131,7 @@ export default function SignUpPage() {
 
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
     if (!apiKey) {
-      // UI-only: keep local preview when no ImageBB key is configured.
+      // Keep local preview when no ImageBB key is configured.
       setForm((prev) => ({ ...prev, avatar: "" }));
       return;
     }
@@ -158,10 +163,43 @@ export default function SignUpPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // UI only: auth submission is intentionally not implemented.
-    console.log("Sign up form (UI only):", form);
+    setError("");
+
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (!form.bloodGroup) {
+      setError("Please select a blood group.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const { error: signUpError } = await authClient.signUp.email({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        avatar: form.avatar,
+        bloodGroup: form.bloodGroup,
+        district: form.district,
+        upazila: form.upazila,
+      });
+
+      if (signUpError) {
+        setError(signUpError.message || "Failed to create account.");
+        return;
+      }
+
+      router.push("/sign-in");
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -381,6 +419,12 @@ export default function SignUpPage() {
               </div>
             </div>
 
+            {error ? (
+              <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
+
             <p className="text-xs leading-5 text-muted-foreground">
               By creating an account, you agree to be contacted for blood
               donation requests in your area.
@@ -389,10 +433,14 @@ export default function SignUpPage() {
             <Button
               type="submit"
               size="lg"
-              className="h-11 w-full cursor-pointer rounded-full text-sm"
-              disabled={avatarUploading}
+              className="h-11 w-full rounded-full text-sm"
+              disabled={avatarUploading || isSubmitting}
             >
-              {avatarUploading ? "Uploading avatar..." : "Create account"}
+              {isSubmitting
+                ? "Creating account..."
+                : avatarUploading
+                  ? "Uploading avatar..."
+                  : "Create account"}
             </Button>
           </form>
 

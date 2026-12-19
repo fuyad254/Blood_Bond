@@ -1,10 +1,3 @@
-import Navbar from "@/component/global/navbar";
-
 export default function Home() {
-  return (
-    <>
-    
-    hello
-    </>
-  );
+  return <div>hello</div>;
 }

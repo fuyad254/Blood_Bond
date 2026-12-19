@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Droplets, Eye, EyeOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
 
 type FormState = {
   email: string;
@@ -17,21 +19,43 @@ const inputClassName =
 const labelClassName = "text-sm font-medium text-foreground";
 
 export default function SignInPage() {
+  const router = useRouter();
   const [form, setForm] = React.useState<FormState>({
     email: "",
     password: "",
   });
   const [showPassword, setShowPassword] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // UI only: auth submission is intentionally not implemented.
-    console.log("Sign in form (UI only):", form);
+    setError("");
+
+    try {
+      setIsSubmitting(true);
+      const { error: signInError } = await authClient.signIn.email({
+        email: form.email,
+        password: form.password,
+      });
+
+      if (signInError) {
+        setError(signInError.message || "Invalid email or password.");
+        return;
+      }
+
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -116,8 +140,19 @@ export default function SignInPage() {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="h-11 w-full cursor-pointer rounded-full text-sm">
-              Sign in
+            {error ? (
+              <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
+
+            <Button
+              type="submit"
+              size="lg"
+              className="h-11 w-full rounded-full text-sm"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Signing in..." : "Sign in"}
             </Button>
           </form>
 
