@@ -177,7 +177,7 @@ const Navbar = () => {
                 size="lg"
                 className="rounded-full px-6 shadow-[0_10px_24px_-12px_var(--primary)]"
               >
-                <Link href="/sign-up">Sign Up</Link>
+                <Link href="/sign-up">Join As A Donor</Link>
               </Button>
             </>
           ) : (
@@ -333,7 +333,7 @@ const Navbar = () => {
                         className: "w-full rounded-full",
                       })}
                     >
-                      Sign Up
+                      Join As A Donor
                     </Link>
                   </SheetClose>
                 </>
