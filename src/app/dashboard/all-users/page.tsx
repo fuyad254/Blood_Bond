@@ -1,10 +1,12 @@
 import { getAllUser } from "@/api/apiCallToBackend";
 import { Users } from "lucide-react";
+import { AllUsersTable, type UserRow } from "./all-users-table";
+
+type UsersResponse = UserRow[] | { data?: UserRow[]; users?: UserRow[] };
 
 export default async function AllUsersPage() {
-
-  const user= await getAllUser()
-  console.log(user);
+  const data = (await getAllUser()) as UsersResponse;
+  const users = Array.isArray(data) ? data : data?.data ?? data?.users ?? [];
 
   return (
     <div className="space-y-6">
@@ -24,16 +26,8 @@ export default async function AllUsersPage() {
           </div>
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-2xl border border-border">
-          <div className="grid grid-cols-4 gap-4 border-b border-border bg-muted/40 px-4 py-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            <span>Name</span>
-            <span>Email</span>
-            <span>Role</span>
-            <span>Status</span>
-          </div>
-          <div className="px-4 py-6 text-sm text-muted-foreground">
-            No users to display yet.
-          </div>
+        <div className="mt-6">
+          <AllUsersTable users={users} />
         </div>
       </section>
     </div>
