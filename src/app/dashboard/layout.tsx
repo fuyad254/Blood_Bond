@@ -32,8 +32,6 @@ type NavItem = {
 const navItems: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Create Request", href: "/dashboard/create-request", icon: PlusCircle },
-  { label: "My Profile", href: "/dashboard/profile", icon: UserRound },
-  { label: "Funding", href: "/dashboard/funding", icon: HandCoins },
   {
     label: "My Request",
     href: "/dashboard/my-request",
@@ -52,6 +50,8 @@ const navItems: NavItem[] = [
     icon: Users,
     roles: ["admin"],
   },
+  { label: "Funding", href: "/dashboard/funding", icon: HandCoins },
+  { label: "My Profile", href: "/dashboard/profile", icon: UserRound },
 ];
 
 const logoSource = typeof logo === "string" ? logo : logo.src;

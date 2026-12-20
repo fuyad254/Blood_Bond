@@ -1,6 +1,11 @@
+import { getAllUser } from "@/api/apiCallToBackend";
 import { Users } from "lucide-react";
 
-export default function AllUsersPage() {
+export default async function AllUsersPage() {
+
+  const user= await getAllUser()
+  console.log(user);
+
   return (
     <div className="space-y-6">
       <section className="rounded-3xl border border-border/80 bg-card p-6 shadow-sm">
