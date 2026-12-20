@@ -18,6 +18,13 @@ export const getAllUser= async()=>{
     return response.json();
 }
 
+//get funding data
+export const getFundingData= async()=>{
+    const response = await authProtect(`${url}/api/v1/funding`, "GET");
+    return response.json();
+}
+
+
 //get donor won created donation request
 export const getDonorCreatedRequest= async(email:string|undefined)=>{
     const response = await authProtect(`${url}/api/v1/donation/user/${email}`, "GET");

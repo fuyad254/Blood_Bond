@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {  useState } from "react";
 import {
   Plus,
   Heart,
-  X,
   Loader2,
   Wallet,
 } from "lucide-react";
@@ -22,32 +21,38 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface IContribution {
-  id: number;
-  name: string;
+  _id: string | undefined;
+  userName: string;
+  userEmail: string;
   amount: number;
-  date: string;
+  currency: "usd";
+  paymentProvider: "stripe";
+  paymentIntentId: string | null;
+  checkoutSessionId?: string;
+  paymentStatus: string;
+  createdAt: string;
+  updatedAt: Date | string;
 }
 
-const initialContributions: IContribution[] = [
- 
-];
+interface CommunityFundingProps {
+  fundingData: IContribution[];
+  totalFund: number;
+}
 
-const CommunityFunding = () => {
-  const [contributions, setContributions] = useState<IContribution[]>(
-    initialContributions
-  );
 
+
+const CommunityFunding = ({
+  fundingData,
+  totalFund,
+}: CommunityFundingProps) => {
+  const totalContributions= totalFund
+  const contributions= fundingData
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   // Calculate total contributions
-  const totalContributions = useMemo(() => {
-    return contributions.reduce(
-      (total, contribution) => total + contribution.amount,
-      0
-    );
-  }, [contributions]);
+  
 
   // Open donation modal
   const handleOpenDonation = () => {
@@ -76,28 +81,78 @@ const CommunityFunding = () => {
   };
 
   // Handle donation
-  const handleDonate = async () => {
-    const donationAmount = Number(amount);
+  
+const handleDonate = async () => {
+  const donationAmount = Number(amount);
 
-    console.log(donationAmount)
-  };
+  if (
+    !Number.isFinite(donationAmount) ||
+    donationAmount <= 0 ||
+    donationAmount > 10000
+  ) {
+    return;
+  }
 
-  // Get contributor initials
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((word) => word.charAt(0))
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
-  };
+  try {
+    setIsLoading(true);
 
-  // Format currency
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat("en-BD", {
-      maximumFractionDigits: 2,
-    }).format(value);
-  };
+    const response = await fetch("/api/checkout_sessions", {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        amount: amount,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Payment failed");
+    }
+
+    if (!data.url) {
+      throw new Error("Stripe Checkout URL not found");
+    }
+
+    // Redirect customer to Stripe
+    window.location.href = data.url;
+
+  } catch (error) {
+    console.error("Donation error:", error);
+
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Something went wrong!"
+    );
+
+    setIsLoading(false);
+  }
+};
+
+// Get contributor initials
+const getInitials = (name: string) => {
+  return name
+  .split(" ")
+  .map((word) => word.charAt(0))
+  .slice(0, 2)
+  .join("")
+  .toUpperCase();
+};
+
+// Format currency
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat("en-BD", {
+    maximumFractionDigits: 2,
+  }).format(value);
+};
+
+
+
 
   return (
     <div className="min-h-screen bg-[#f8f8f6] px-4 py-8 sm:px-6 lg:px-8">
@@ -188,20 +243,20 @@ const CommunityFunding = () => {
                 </thead>
 
                 <tbody>
-                  {contributions.map((contribution) => (
+                  {contributions.map((contribution:IContribution) => (
                     <tr
-                      key={contribution.id}
+                      key={contribution._id}
                       className="border-t border-gray-100 transition hover:bg-gray-50/60"
                     >
                       {/* Contributor */}
                       <td className="px-6 py-5">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f7eee8] text-xs font-bold text-[#987b6d]">
-                            {getInitials(contribution.name)}
+                            {getInitials(contribution.userName)}
                           </div>
 
                           <span className="text-sm font-semibold text-gray-800">
-                            {contribution.name}
+                            {contribution.userName}
                           </span>
                         </div>
                       </td>
@@ -216,7 +271,7 @@ const CommunityFunding = () => {
                       {/* Date */}
                       <td className="px-6 py-5">
                         <span className="text-sm text-gray-500">
-                          {contribution.date}
+                          {contribution.createdAt}
                         </span>
                       </td>
                     </tr>
@@ -300,8 +355,9 @@ const CommunityFunding = () => {
             </div>
 
             {/* Donate Button */}
-            <Button
-              type="button"
+            
+      
+        <Button type="button" 
               onClick={handleDonate}
               disabled={
                 isLoading ||
@@ -323,6 +379,8 @@ const CommunityFunding = () => {
                 </>
               )}
             </Button>
+      
+            
 
             <button
               type="button"
