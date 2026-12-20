@@ -1,8 +1,15 @@
 'use server'
 
+import { IDonation } from "@/type/createDonation";
 import { authProtect } from "./authProtect/action";
 
 const url= process.env.BACKEND_URL ||  "http://localhost:5000"
+
+//create a donation request
+export const createDonation= async(data:IDonation)=>{
+    const response = await authProtect(`${url}/api/v1/donation/request`, "POST", data);
+    return response.json();
+}
 
 //get all user on admin dashboard
 export const getAllUser= async()=>{
