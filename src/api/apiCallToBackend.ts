@@ -23,6 +23,12 @@ export const UpdateUser= async(id:string|undefined, UpdateData: { status: string
     return response.json();
 }
 
+//edit for a donation request
+export const editDonationRequestData= async(id:string|undefined, UpdateData)=>{
+    const response = await authProtect(`${url}/api/v1/donation/update/${id}`, "PATCH", UpdateData);
+    return response.json();
+}
+
 //get all donation request on admin dashboard
 export const getAllRequest= async()=>{
     const response = await authProtect(`${url}/api/v1/donation/all/request`, "GET");

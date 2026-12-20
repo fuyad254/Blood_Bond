@@ -1,17 +1,32 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { Plus, Eye, Pencil, Trash2, Check, X } from "lucide-react";
-import { IDonation, IDonationStatus } from "@/type/donationRequest";
+import { BloodGroup, IDonation, IDonationStatus } from "@/type/donationRequest";
 import Link from "next/link";
-import { deleteDonation, updateDonationReuestStatus } from "@/api/apiCallToBackend";
+import { deleteDonation, editDonationRequestData, updateDonationReuestStatus } from "@/api/apiCallToBackend";
 import { useRouter } from "next/navigation";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 interface AllRequestClientProps {
   data: IDonation[];
 }
 
 type FilterStatus = "all" | IDonationStatus;
+type DialogMode = "view" | "edit" | "delete";
+
+const bloodGroups: BloodGroup[] = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+];
+
 
 const filters: { label: string; value: FilterStatus }[] = [
   { label: "All", value: "all" },
@@ -23,9 +38,16 @@ const filters: { label: string; value: FilterStatus }[] = [
 
 const AllRequestClient = ({ data }: AllRequestClientProps) => {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
+  const [dialogMode, setDialogMode] = useState<DialogMode | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<IDonation | null>(null);
+  const [editDraft, setEditDraft] = useState<IDonation | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+const [isSave, setIsSave] = useState(false);
+
 
   // Filter requests by status
   const filteredRequests = useMemo(() => {
+    
     if (activeFilter === "all") return data;
 
     return data.filter((request) => request.status === activeFilter);
@@ -33,7 +55,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
 
   // Action handlers
 
-  const router= useRouter()
+  const router = useRouter();
   const handleActions = async (id:string | undefined, statusData: string,) => {
     const status = {status: statusData}
     const result = await updateDonationReuestStatus(id, status)
@@ -42,20 +64,75 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
   };
 
   const handleView = (request: IDonation) => {
-    console.log("View request:", request);
+    setSelectedRequest(request);
+    setDialogMode("view");
   };
 
   const handleEdit = (request: IDonation) => {
-    console.log("Edit request:", request);
+    setSelectedRequest(request);
+    setEditDraft({ ...request });
+    setDialogMode("edit");
   };
 
-  const handleDelete = async(id:string|undefined) => {
-    const result= await deleteDonation(id)
-    if(result){
+  const handleSaveChanges = async(event: FormEvent<HTMLFormElement>) => {
+    
+    event.preventDefault();
 
-        router.refresh()
+    setIsSave(true)
+
+    const updatedData = {
+    recipientName: editDraft?.recipientName,
+    bloodGroup: editDraft?.bloodGroup,
+    recipientDistrict: editDraft?.recipientDistrict,
+    recipientUpazila: editDraft?.recipientUpazila,
+    hospitalName: editDraft?.hospitalName,
+    fullAddress: editDraft?.fullAddress,
+    donationDate: editDraft?.donationDate,
+    donationTime: editDraft?.donationTime,
+    requestMessage: editDraft?.requestMessage,
+  };
+  const requestId= editDraft?._id
+  const result = await editDonationRequestData(requestId, updatedData)
+
+  if(result){
+
+    console.log(result);
+    setIsSave(false)
+    router.push("/dashboard/all-request")
+  }
+
+
+  };
+
+  const handleDelete = (request: IDonation) => {
+    setSelectedRequest(request);
+    setDialogMode("delete");
+  };
+
+  const confirmDelete = async () => {
+    if (!selectedRequest) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await deleteDonation(selectedRequest._id);
+      if (result) {
+        setDialogMode(null);
+        setSelectedRequest(null);
+        router.refresh();
+      }
+    } finally {
+      setIsDeleting(false);
     }
+  };
 
+  const closeDialog = () => {
+    setDialogMode(null);
+    setSelectedRequest(null);
+    setEditDraft(null);
+  };
+
+  const updateEditDraft = (updates: Partial<IDonation>) => {
+    setEditDraft((current) => current ? { ...current, ...updates } : current);
   };
 
   const handleDone = (status:string , id:string | undefined) => {
@@ -279,7 +356,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
 
                         <button
                           type="button"
-                          onClick={() => handleDelete(request._id)}
+                          onClick={() => handleDelete(request)}
                           className="inline-flex items-center cursor-pointer gap-1 text-[#bd7777] transition hover:text-red-600"
                         >
                           <Trash2 size={14} />
@@ -407,7 +484,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
 
                   <button
                     type="button"
-                    onClick={() => handleDelete(request._id)}
+                    onClick={() => handleDelete(request)}
                     className="inline-flex items-center gap-1 text-red-500 hover:text-red-700"
                   >
                     <Trash2 size={14} />
@@ -454,6 +531,210 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
           )}
         </div>
       </div>
+
+      {dialogMode && selectedRequest && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isDeleting) closeDialog();
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="request-dialog-title"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div>
+                <h2 id="request-dialog-title" className="text-xl font-semibold text-gray-900">
+                  {dialogMode === "view" && "Donation request details"}
+                  {dialogMode === "edit" && "Edit donation request"}
+                  {dialogMode === "delete" && "Delete donation request"}
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  {dialogMode === "view" && `Request for ${selectedRequest.recipientName}`}
+                  {dialogMode === "edit" && "Update the request information below."}
+                  {dialogMode === "delete" && "This action cannot be undone."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeDialog}
+                disabled={isDeleting}
+                aria-label="Close dialog"
+                className="rounded-md p-1 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {dialogMode === "view" && (
+              <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                {[
+                  ["Recipient", selectedRequest.recipientName],
+                  ["Blood group", selectedRequest.bloodGroup],
+                  ["Requester", selectedRequest.requesterName],
+                  ["Requester email", selectedRequest.requesterEmail],
+                  ["District", selectedRequest.recipientDistrict],
+                  ["Upazila", selectedRequest.recipientUpazila],
+                  ["Hospital", selectedRequest.hospitalName],
+                  ["Full address", selectedRequest.fullAddress],
+                  ["Donation date", formatDate(selectedRequest.donationDate)],
+                  ["Donation time", selectedRequest.donationTime],
+                  ["Status", getStatusLabel(selectedRequest.status)],
+                  ["Donor", selectedRequest.donorName || "Not assigned"],
+                  ["Donor email", selectedRequest.donorEmail || "Not assigned"],
+                  ["Request message", selectedRequest.requestMessage || "None"],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 break-words text-sm text-gray-800">{value}</dd>
+                  </div>
+                ))}
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={closeDialog}
+                    className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Close
+                  </button>
+                </div>
+              </dl>
+            )}
+
+            {dialogMode === "edit" && editDraft && (
+              <form onSubmit={handleSaveChanges} className="space-y-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700">
+                    Recipient name
+                    <Input
+                      value={editDraft.recipientName}
+                      onChange={(event) => updateEditDraft({ recipientName: event.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700">
+                    Blood group
+                    <select
+                      value={editDraft.bloodGroup}
+                      onChange={(event) => updateEditDraft({ bloodGroup: event.target.value as BloodGroup })}
+                      className="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"
+                    >
+                      {bloodGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                    </select>
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700">
+                    District
+                    <Input
+                      value={editDraft.recipientDistrict}
+                      onChange={(event) => updateEditDraft({ recipientDistrict: event.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700">
+                    Upazila
+                    <Input
+                      value={editDraft.recipientUpazila}
+                      onChange={(event) => updateEditDraft({ recipientUpazila: event.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700 sm:col-span-2">
+                    Hospital
+                    <Input
+                      value={editDraft.hospitalName}
+                      onChange={(event) => updateEditDraft({ hospitalName: event.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700 sm:col-span-2">
+                    Full address
+                    <Textarea
+                      value={editDraft.fullAddress}
+                      onChange={(event) => updateEditDraft({ fullAddress: event.target.value })}
+                      rows={2}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700">
+                    Donation date
+                    <Input
+                      type="date"
+                      value={editDraft.donationDate}
+                      onChange={(event) => updateEditDraft({ donationDate: event.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700">
+                    Donation time
+                    <Input
+                      type="time"
+                      value={editDraft.donationTime}
+                      onChange={(event) => updateEditDraft({ donationTime: event.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-medium text-gray-700 sm:col-span-2">
+                    Request message
+                    <Textarea
+                      value={editDraft.requestMessage}
+                      onChange={(event) => updateEditDraft({ requestMessage: event.target.value })}
+                      rows={3}
+                    />
+                  </label>
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={closeDialog}
+                    className="rounded-lg border border-gray-200 cursor-pointer px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSave}
+                    className="rounded-lg bg-[#c83f3f] px-4 py-2 cursor-pointer text-sm font-semibold text-white transition hover:bg-[#ad3030]"
+                  >
+                    {isSave ? "Saving....." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {dialogMode === "delete" && (
+              <div>
+                <p className="text-sm leading-6 text-gray-600">
+                  Are you sure you want to delete the request for{" "}
+                  <span className="font-semibold text-gray-900">{selectedRequest.recipientName}</span>?
+                </p>
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={closeDialog}
+                    disabled={isDeleting}
+                    className="rounded-lg border cursor-pointer border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDelete}
+                    disabled={isDeleting}
+                    className="rounded-lg bg-red-600 cursor-pointer px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isDeleting ? "Deleting..." : "Confirm Delete"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 };
