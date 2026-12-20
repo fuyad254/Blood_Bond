@@ -1,6 +1,6 @@
 
 import { getAllRequest } from "@/api/apiCallToBackend";
-import AllRequestClient from "@/component/dashboardReleted/AllRequestClient";
+import AllRequestClient from "@/component/dashboardReleted/requestDetailsCard";
 import { Droplets } from "lucide-react";
 
 export default async function AllRequestPage() {

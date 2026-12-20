@@ -4,10 +4,15 @@ import { FormEvent, useMemo, useState } from "react";
 import { Plus, Eye, Pencil, Trash2, Check, X } from "lucide-react";
 import { BloodGroup, IDonation, IDonationStatus } from "@/type/donationRequest";
 import Link from "next/link";
-import { deleteDonation, editDonationRequestData, updateDonationReuestStatus } from "@/api/apiCallToBackend";
+import {
+  deleteDonation,
+  editDonationRequestData,
+  updateDonationReuestStatus,
+} from "@/api/apiCallToBackend";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { authClient } from "@/lib/auth-client";
 
 interface AllRequestClientProps {
   data: IDonation[];
@@ -27,6 +32,17 @@ const bloodGroups: BloodGroup[] = [
   "O-",
 ];
 
+export interface IUpdateData {
+  recipientName: string | undefined;
+  bloodGroup: BloodGroup | undefined;
+  recipientDistrict: string | undefined;
+  recipientUpazila: string | undefined;
+  hospitalName: string | undefined;
+  fullAddress: string | undefined;
+  donationDate: string | undefined;
+  donationTime: string | undefined;
+  requestMessage: string | undefined;
+}
 
 const filters: { label: string; value: FilterStatus }[] = [
   { label: "All", value: "all" },
@@ -39,15 +55,15 @@ const filters: { label: string; value: FilterStatus }[] = [
 const AllRequestClient = ({ data }: AllRequestClientProps) => {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [dialogMode, setDialogMode] = useState<DialogMode | null>(null);
-  const [selectedRequest, setSelectedRequest] = useState<IDonation | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<IDonation | null>(
+    null,
+  );
   const [editDraft, setEditDraft] = useState<IDonation | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-const [isSave, setIsSave] = useState(false);
-
+  const [isSave, setIsSave] = useState(false);
 
   // Filter requests by status
   const filteredRequests = useMemo(() => {
-    
     if (activeFilter === "all") return data;
 
     return data.filter((request) => request.status === activeFilter);
@@ -56,11 +72,11 @@ const [isSave, setIsSave] = useState(false);
   // Action handlers
 
   const router = useRouter();
-  const handleActions = async (id:string | undefined, statusData: string,) => {
-    const status = {status: statusData}
-    const result = await updateDonationReuestStatus(id, status)
+  const handleActions = async (id: string | undefined, statusData: string) => {
+    const status = { status: statusData };
+    const result = await updateDonationReuestStatus(id, status);
     console.log(result);
-    router.refresh()
+    router.refresh();
   };
 
   const handleView = (request: IDonation) => {
@@ -74,34 +90,30 @@ const [isSave, setIsSave] = useState(false);
     setDialogMode("edit");
   };
 
-  const handleSaveChanges = async(event: FormEvent<HTMLFormElement>) => {
-    
+  const handleSaveChanges = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    setIsSave(true)
+    setIsSave(true);
 
     const updatedData = {
-    recipientName: editDraft?.recipientName,
-    bloodGroup: editDraft?.bloodGroup,
-    recipientDistrict: editDraft?.recipientDistrict,
-    recipientUpazila: editDraft?.recipientUpazila,
-    hospitalName: editDraft?.hospitalName,
-    fullAddress: editDraft?.fullAddress,
-    donationDate: editDraft?.donationDate,
-    donationTime: editDraft?.donationTime,
-    requestMessage: editDraft?.requestMessage,
-  };
-  const requestId= editDraft?._id
-  const result = await editDonationRequestData(requestId, updatedData)
+      recipientName: editDraft?.recipientName,
+      bloodGroup: editDraft?.bloodGroup,
+      recipientDistrict: editDraft?.recipientDistrict,
+      recipientUpazila: editDraft?.recipientUpazila,
+      hospitalName: editDraft?.hospitalName,
+      fullAddress: editDraft?.fullAddress,
+      donationDate: editDraft?.donationDate,
+      donationTime: editDraft?.donationTime,
+      requestMessage: editDraft?.requestMessage,
+    };
+    const requestId = editDraft?._id;
+    const result = await editDonationRequestData(requestId, updatedData);
 
-  if(result){
-
-    console.log(result);
-    setIsSave(false)
-    router.push("/dashboard/all-request")
-  }
-
-
+    if (result) {
+      console.log(result);
+      setIsSave(false);
+      router.push("/dashboard/all-request");
+    }
   };
 
   const handleDelete = (request: IDonation) => {
@@ -132,14 +144,14 @@ const [isSave, setIsSave] = useState(false);
   };
 
   const updateEditDraft = (updates: Partial<IDonation>) => {
-    setEditDraft((current) => current ? { ...current, ...updates } : current);
+    setEditDraft((current) => (current ? { ...current, ...updates } : current));
   };
 
-  const handleDone = (status:string , id:string | undefined) => {
+  const handleDone = (status: string, id: string | undefined) => {
     handleActions(id, status);
   };
 
-  const handleCancel = (status:string, id:string | undefined) => {
+  const handleCancel = (status: string, id: string | undefined) => {
     handleActions(id, status);
   };
 
@@ -181,6 +193,8 @@ const [isSave, setIsSave] = useState(false);
         return status;
     }
   };
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
 
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString("en-CA", {
@@ -344,24 +358,29 @@ const [isSave, setIsSave] = useState(false);
                           <Eye size={14} />
                           View
                         </button>
+                        {user?.role === "volunteer" ? (
+                          <></>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(request)}
+                              className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-blue-600"
+                            >
+                              <Pencil size={14} />
+                              Edit
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleEdit(request)}
-                          className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-blue-600"
-                        >
-                          <Pencil size={14} />
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(request)}
-                          className="inline-flex items-center cursor-pointer gap-1 text-[#bd7777] transition hover:text-red-600"
-                        >
-                          <Trash2 size={14} />
-                          Delete
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(request)}
+                              className="inline-flex items-center cursor-pointer gap-1 text-[#bd7777] transition hover:text-red-600"
+                            >
+                              <Trash2 size={14} />
+                              Delete
+                            </button>
+                          </>
+                        )}
 
                         {/* Done and Cancel only for In Progress */}
                         {request.status === "inprogress" && (
@@ -377,7 +396,9 @@ const [isSave, setIsSave] = useState(false);
 
                             <button
                               type="button"
-                              onClick={() => handleCancel("cancel" , request._id)}
+                              onClick={() =>
+                                handleCancel("cancel", request._id)
+                              }
                               className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-red-600"
                             >
                               <X size={14} />
@@ -472,30 +493,35 @@ const [isSave, setIsSave] = useState(false);
                     <Eye size={14} />
                     View
                   </button>
+                  {user?.role === "volunteer" ? (
+                    <></>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(request)}
+                        className="inline-flex items-center gap-1 text-gray-500 hover:text-blue-600"
+                      >
+                        <Pencil size={14} />
+                        Edit
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(request)}
-                    className="inline-flex items-center gap-1 text-gray-500 hover:text-blue-600"
-                  >
-                    <Pencil size={14} />
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(request)}
-                    className="inline-flex items-center gap-1 text-red-500 hover:text-red-700"
-                  >
-                    <Trash2 size={14} />
-                    Delete
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(request)}
+                        className="inline-flex items-center gap-1 text-red-500 hover:text-red-700"
+                      >
+                        <Trash2 size={14} />
+                        Delete
+                      </button>
+                    </>
+                  )}
 
                   {request.status === "inprogress" && (
                     <>
                       <button
                         type="button"
-                        onClick={() => handleDone("done" , request._id)}
+                        onClick={() => handleDone("done", request._id)}
                         className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700"
                       >
                         <Check size={14} />
@@ -504,7 +530,7 @@ const [isSave, setIsSave] = useState(false);
 
                       <button
                         type="button"
-                        onClick={() => handleCancel("cancel" , request._id)}
+                        onClick={() => handleCancel("cancel", request._id)}
                         className="inline-flex items-center gap-1 text-red-500 hover:text-red-700"
                       >
                         <X size={14} />
@@ -536,7 +562,8 @@ const [isSave, setIsSave] = useState(false);
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={(event) => {
-            if (event.target === event.currentTarget && !isDeleting) closeDialog();
+            if (event.target === event.currentTarget && !isDeleting)
+              closeDialog();
           }}
         >
           <section
@@ -547,14 +574,19 @@ const [isSave, setIsSave] = useState(false);
           >
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <h2 id="request-dialog-title" className="text-xl font-semibold text-gray-900">
+                <h2
+                  id="request-dialog-title"
+                  className="text-xl font-semibold text-gray-900"
+                >
                   {dialogMode === "view" && "Donation request details"}
                   {dialogMode === "edit" && "Edit donation request"}
                   {dialogMode === "delete" && "Delete donation request"}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  {dialogMode === "view" && `Request for ${selectedRequest.recipientName}`}
-                  {dialogMode === "edit" && "Update the request information below."}
+                  {dialogMode === "view" &&
+                    `Request for ${selectedRequest.recipientName}`}
+                  {dialogMode === "edit" &&
+                    "Update the request information below."}
                   {dialogMode === "delete" && "This action cannot be undone."}
                 </p>
               </div>
@@ -591,7 +623,9 @@ const [isSave, setIsSave] = useState(false);
                     <dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                       {label}
                     </dt>
-                    <dd className="mt-1 break-words text-sm text-gray-800">{value}</dd>
+                    <dd className="mt-1 break-words text-sm text-gray-800">
+                      {value}
+                    </dd>
                   </div>
                 ))}
                 <div className="sm:col-span-2">
@@ -613,7 +647,9 @@ const [isSave, setIsSave] = useState(false);
                     Recipient name
                     <Input
                       value={editDraft.recipientName}
-                      onChange={(event) => updateEditDraft({ recipientName: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({ recipientName: event.target.value })
+                      }
                       required
                     />
                   </label>
@@ -621,17 +657,29 @@ const [isSave, setIsSave] = useState(false);
                     Blood group
                     <select
                       value={editDraft.bloodGroup}
-                      onChange={(event) => updateEditDraft({ bloodGroup: event.target.value as BloodGroup })}
+                      onChange={(event) =>
+                        updateEditDraft({
+                          bloodGroup: event.target.value as BloodGroup,
+                        })
+                      }
                       className="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"
                     >
-                      {bloodGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                      {bloodGroups.map((group) => (
+                        <option key={group} value={group}>
+                          {group}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <label className="space-y-1.5 text-sm font-medium text-gray-700">
                     District
                     <Input
                       value={editDraft.recipientDistrict}
-                      onChange={(event) => updateEditDraft({ recipientDistrict: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({
+                          recipientDistrict: event.target.value,
+                        })
+                      }
                       required
                     />
                   </label>
@@ -639,7 +687,11 @@ const [isSave, setIsSave] = useState(false);
                     Upazila
                     <Input
                       value={editDraft.recipientUpazila}
-                      onChange={(event) => updateEditDraft({ recipientUpazila: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({
+                          recipientUpazila: event.target.value,
+                        })
+                      }
                       required
                     />
                   </label>
@@ -647,7 +699,9 @@ const [isSave, setIsSave] = useState(false);
                     Hospital
                     <Input
                       value={editDraft.hospitalName}
-                      onChange={(event) => updateEditDraft({ hospitalName: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({ hospitalName: event.target.value })
+                      }
                       required
                     />
                   </label>
@@ -655,7 +709,9 @@ const [isSave, setIsSave] = useState(false);
                     Full address
                     <Textarea
                       value={editDraft.fullAddress}
-                      onChange={(event) => updateEditDraft({ fullAddress: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({ fullAddress: event.target.value })
+                      }
                       rows={2}
                       required
                     />
@@ -665,7 +721,9 @@ const [isSave, setIsSave] = useState(false);
                     <Input
                       type="date"
                       value={editDraft.donationDate}
-                      onChange={(event) => updateEditDraft({ donationDate: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({ donationDate: event.target.value })
+                      }
                       required
                     />
                   </label>
@@ -674,7 +732,9 @@ const [isSave, setIsSave] = useState(false);
                     <Input
                       type="time"
                       value={editDraft.donationTime}
-                      onChange={(event) => updateEditDraft({ donationTime: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({ donationTime: event.target.value })
+                      }
                       required
                     />
                   </label>
@@ -682,7 +742,9 @@ const [isSave, setIsSave] = useState(false);
                     Request message
                     <Textarea
                       value={editDraft.requestMessage}
-                      onChange={(event) => updateEditDraft({ requestMessage: event.target.value })}
+                      onChange={(event) =>
+                        updateEditDraft({ requestMessage: event.target.value })
+                      }
                       rows={3}
                     />
                   </label>
@@ -710,7 +772,10 @@ const [isSave, setIsSave] = useState(false);
               <div>
                 <p className="text-sm leading-6 text-gray-600">
                   Are you sure you want to delete the request for{" "}
-                  <span className="font-semibold text-gray-900">{selectedRequest.recipientName}</span>?
+                  <span className="font-semibold text-gray-900">
+                    {selectedRequest.recipientName}
+                  </span>
+                  ?
                 </p>
                 <div className="mt-6 flex justify-end gap-3">
                   <button
