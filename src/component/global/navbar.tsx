@@ -128,7 +128,7 @@ const Navbar = () => {
   return (
     <nav
       aria-label="Main navigation"
-      className="sticky top-0 z-50 w-full border-b border-border/70 bg-background/90 backdrop-blur-xl supports-[backdrop-filter]:bg-background/75"
+      className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/55 shadow-sm backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/45"
     >
       <div
         aria-hidden="true"

@@ -15,3 +15,21 @@ export const UpdateUser= async(id:string|undefined, UpdateData: { status: string
     const response = await authProtect(`${url}/api/v1/user/role/status/${id}`, "PATCH", UpdateData);
     return response.json();
 }
+
+//get all donation request on admin dashboard
+export const getAllRequest= async()=>{
+    const response = await authProtect(`${url}/api/v1/donation/all/request`, "GET");
+    return response.json();
+}
+
+//update donation request status
+export const updateDonationReuestStatus= async(id:string|undefined, UpdateData: { status: string })=>{
+    const response = await authProtect(`${url}/api/v1/donation/update/status/${id}`, "PATCH", UpdateData);
+    return response.json();
+}
+
+//delete donation request
+export const deleteDonation= async(id:string|undefined)=>{
+    const response = await authProtect(`${url}/api/v1/donation/delete/${id}`, "DELETE");
+    return response.json();
+}
