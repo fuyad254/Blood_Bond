@@ -1,6 +1,7 @@
 'use server'
 
 import { IDonation } from "@/type/createDonation";
+import { IDonation as IDonationRequest } from "@/type/donationRequest";
 import { authProtect } from "./authProtect/action";
 import { IUpdateData } from "@/component/dashboardReleted/requestDetailsCard";
 
@@ -16,6 +17,27 @@ export const createDonation= async(data:IDonation)=>{
 export const createFunding= async(data:{sessionId:string})=>{
     const response = await authProtect(`${url}/api/v1/funding/new`, "POST", data);
     return response.json();
+}
+
+//get pending donation request on public page
+export const getDonationOnPublic= async(): Promise<IDonationRequest[]>=>{
+    const response = await authProtect(`${url}/api/v1/donation/request/pending`, "GET");
+    const payload: unknown = await response.json();
+
+    if (Array.isArray(payload)) {
+        return payload as IDonationRequest[];
+    }
+
+    if (payload && typeof payload === "object") {
+        const record = payload as Record<string, unknown>;
+        const nested = record.data ?? record.donations ?? record.requests;
+
+        if (Array.isArray(nested)) {
+            return nested as IDonationRequest[];
+        }
+    }
+
+    return [];
 }
 
 //get all user on admin dashboard
