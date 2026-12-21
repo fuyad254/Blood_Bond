@@ -30,6 +30,35 @@ export const getFundingData= async()=>{
     return response.json();
 }
 
+//get donor created recent request
+export const getDonorRecestRequest= async(email: string | undefined)=>{
+    const response = await authProtect(`${url}/api/v1/donation/user/recent/${email}`, "GET");
+    return response.json();
+}
+
+//get doror recent request for admin or volunteer
+export const getRecestRequest= async()=>{
+    const response = await authProtect(`${url}/api/v1/donation/recent/`, "GET");
+    return response.json();
+}
+
+//get total donor count
+export const getTotalDonorCount= async()=>{
+    const response = await authProtect(`${url}/api/v1/user/donor/count`, "GET");
+    return response.json();
+}
+
+//get total donation request count
+export const getTotalDonationRequestCount= async()=>{
+    const response = await authProtect(`${url}/api/v1/donation/count`, "GET");
+    return response.json();
+}
+
+//get total donation request count
+export const getTotalFundingAmount= async()=>{
+    const response = await authProtect(`${url}/api/v1/funding/total`, "GET");
+    return response.json();
+}
 
 //get donor won created donation request
 export const getDonorCreatedRequest= async(email:string|undefined)=>{

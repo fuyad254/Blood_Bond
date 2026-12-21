@@ -1,4 +1,4 @@
-"use client";
+// "use client";
 
 import Link from "next/link";
 import {
@@ -10,7 +10,11 @@ import {
   Users,
 } from "lucide-react";
 
-import { authClient } from "@/lib/auth-client";
+
+import { getDonorRecestRequest, getRecestRequest, getTotalDonationRequestCount, getTotalDonorCount, getTotalFundingAmount } from "@/api/apiCallToBackend";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import AllRequestClient from "@/component/dashboardReleted/requestDetailsCard";
 
 const cardsByRole = {
   donor: [
@@ -93,12 +97,31 @@ const cardsByRole = {
   ],
 } as const;
 
-export default function DashboardOverviewPage() {
-  const { data: session } = authClient.useSession();
+export default async function DashboardOverviewPage() {
+  const session = await auth.api.getSession({
+    headers: await headers() 
+})
+
   const role = ((session?.user as { role?: string } | undefined)?.role ||
     "donor") as keyof typeof cardsByRole;
+  const userEmail = session?.user.email;
   const cards = cardsByRole[role] ?? cardsByRole.donor;
   const name = session?.user?.name?.split(" ")[0] || "there";
+
+  const loadRecentRequest = async () => {
+    if (role !== "donor") {
+      const recentRequest= await getRecestRequest()
+      return recentRequest
+    }
+    const donorRecentRequest = await getDonorRecestRequest(userEmail);
+      return donorRecentRequest;
+  };
+
+  const totalDonor= await getTotalDonorCount()
+  const totalDonationRequest= await getTotalDonationRequestCount()
+  const totalFunding= await getTotalFundingAmount()
+  const data = await loadRecentRequest();
+  console.log(data, totalDonor, totalDonationRequest,totalFunding);
 
   return (
     <div className="space-y-6">
@@ -112,6 +135,8 @@ export default function DashboardOverviewPage() {
           from your {role} dashboard.
         </p>
       </section>
+
+      <AllRequestClient data={data}/>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
