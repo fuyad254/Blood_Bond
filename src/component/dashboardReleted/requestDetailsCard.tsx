@@ -12,10 +12,15 @@ import {
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { authClient } from "@/lib/auth-client";
 
 interface AllRequestClientProps {
   data: IDonation[];
+  // Embedded mode renders only the request card (no page header or filters).
+  embedded?: boolean;
+  // The dashboard shows a fixed recent list, so it opts out of filters.
+  showFilters?: boolean;
+  // Maximum rows to render when filters are hidden.
+  limit?: number;
 }
 
 type FilterStatus = "all" | IDonationStatus;
@@ -52,7 +57,12 @@ const filters: { label: string; value: FilterStatus }[] = [
   { label: "Canceled", value: "canceled" },
 ];
 
-const AllRequestClient = ({ data }: AllRequestClientProps) => {
+const AllRequestClient = ({
+  data,
+  embedded = false,
+  showFilters = true,
+  limit,
+}: AllRequestClientProps) => {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [dialogMode, setDialogMode] = useState<DialogMode | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<IDonation | null>(
@@ -61,6 +71,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
   const [editDraft, setEditDraft] = useState<IDonation | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSave, setIsSave] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Filter requests by status
   const filteredRequests = useMemo(() => {
@@ -69,14 +80,28 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
     return data.filter((request) => request.status === activeFilter);
   }, [data, activeFilter]);
 
+  // The dashboard uses the card without filters and caps the list at 3 rows.
+  const visibleRequests = showFilters
+    ? filteredRequests
+    : data.slice(0, limit ?? data.length);
+
   // Action handlers
 
   const router = useRouter();
   const handleActions = async (id: string | undefined, statusData: string) => {
-    const status = { status: statusData };
-    const result = await updateDonationReuestStatus(id, status);
-    console.log(result);
-    router.refresh();
+    try {
+      setActionError(null);
+      const result = await updateDonationReuestStatus(id, {
+        status: statusData,
+      });
+
+      if (!result) throw new Error("Status update failed");
+
+      router.refresh();
+    } catch {
+      // Keep the UI stable and show an inline message instead of a console error.
+      setActionError("We couldn't update this request. Please try again.");
+    }
   };
 
   const handleView = (request: IDonation) => {
@@ -94,6 +119,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
     event.preventDefault();
 
     setIsSave(true);
+    setActionError(null);
 
     const updatedData = {
       recipientName: editDraft?.recipientName,
@@ -106,13 +132,20 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
       donationTime: editDraft?.donationTime,
       requestMessage: editDraft?.requestMessage,
     };
-    const requestId = editDraft?._id;
-    const result = await editDonationRequestData(requestId, updatedData);
 
-    if (result) {
-      console.log(result);
+    try {
+      const result = await editDonationRequestData(editDraft?._id, updatedData);
+
+      if (!result) throw new Error("Edit failed");
+
+      setDialogMode(null);
+      setSelectedRequest(null);
+      setEditDraft(null);
+      router.refresh();
+    } catch {
+      setActionError("We couldn't save this request. Please try again.");
+    } finally {
       setIsSave(false);
-      router.push("/dashboard/all-request");
     }
   };
 
@@ -125,13 +158,18 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
     if (!selectedRequest) return;
 
     setIsDeleting(true);
+    setActionError(null);
+
     try {
       const result = await deleteDonation(selectedRequest._id);
-      if (result) {
-        setDialogMode(null);
-        setSelectedRequest(null);
-        router.refresh();
-      }
+
+      if (!result) throw new Error("Delete failed");
+
+      setDialogMode(null);
+      setSelectedRequest(null);
+      router.refresh();
+    } catch {
+      setActionError("We couldn't delete this request. Please try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -193,9 +231,6 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
         return status;
     }
   };
-  const { data: session } = authClient.useSession();
-  const user = session?.user;
-
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString("en-CA", {
       year: "numeric",
@@ -204,70 +239,97 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
     });
   };
 
+  const cardClassName = embedded
+    ? "w-full"
+    : "min-h-screen bg-[#f8f8f6] px-4 py-8 sm:px-6 lg:px-8";
+  const innerClassName = embedded ? "w-full" : "mx-auto max-w-7xl";
+  const tableMinWidth = embedded ? "min-w-[820px]" : "min-w-[1050px]";
+  const actionClassName =
+    "inline-flex cursor-pointer items-center gap-1 rounded-sm text-gray-500 transition hover:text-[#c83f3f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c83f3f]/30";
+
   return (
-    <div className="min-h-screen bg-[#f8f8f6] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        {/* Header */}
-        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
-            <p className="mb-3 text-xs font-bold uppercase tracking-[3px] text-gray-400">
-              Your Activity
-            </p>
+    <div className={cardClassName}>
+      <div className={innerClassName}>
+        {/* The full-page header is skipped in the embedded dashboard card. */}
+        {!embedded && (
+          <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[3px] text-gray-400">
+                Your Activity
+              </p>
 
-            <h1 className="text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
-              My donation requests
-            </h1>
+              <h1 className="text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
+                My donation requests
+              </h1>
 
-            <p className="mt-3 text-sm text-gray-500 sm:text-base">
-              Track and manage the requests you&apos;ve created.
-            </p>
+              <p className="mt-3 text-sm text-gray-500 sm:text-base">
+                Track and manage the requests you&apos;ve created.
+              </p>
+            </div>
+
+            <Link href={"/dashboard/create-request"}>
+              <button
+                type="button"
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#c83f3f] px-6 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#ad3030]"
+              >
+                <Plus size={18} />
+                New request
+              </button>
+            </Link>
           </div>
-
-          <Link href={"/dashboard/create-request"}>
-            <button
-              type="button"
-              className="inline-flex items-center cursor-pointer justify-center gap-2 rounded-lg bg-[#c83f3f] px-6 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#ad3030]"
-            >
-              <Plus size={18} />
-              New request
-            </button>
-          </Link>
-        </div>
+        )}
 
         {/* Requests container */}
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-          {/* Filters */}
-          <div className="flex flex-col justify-between gap-4 border-b border-gray-100 px-5 py-5 sm:flex-row sm:items-center">
-            <div className="flex flex-wrap items-center gap-2">
-              {filters.map((filter) => {
-                const isActive = activeFilter === filter.value;
-
-                return (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    onClick={() => setActiveFilter(filter.value)}
-                    className={`rounded-md px-4 py-2 text-sm font-medium transition ${
-                      isActive
-                        ? "bg-[#fff0f0] text-[#bd4141]"
-                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <p className="text-sm text-gray-400">
-              {filteredRequests.length}{" "}
-              {filteredRequests.length === 1 ? "request" : "requests"}
+          {actionError && (
+            <p
+              role="alert"
+              className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700"
+            >
+              {actionError}
             </p>
-          </div>
+          )}
 
-          {/* Desktop table */}
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[1050px] border-collapse text-left">
+          {/* Filters stay on the dedicated requests pages only. */}
+          {showFilters && (
+            <div className="flex flex-col justify-between gap-4 border-b border-gray-100 px-5 py-5 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center gap-2">
+                {filters.map((filter) => {
+                  const isActive = activeFilter === filter.value;
+
+                  return (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      onClick={() => setActiveFilter(filter.value)}
+                      className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+                        isActive
+                          ? "bg-[#fff0f0] text-[#bd4141]"
+                          : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="text-sm text-gray-400">
+                {visibleRequests.length}{" "}
+                {visibleRequests.length === 1 ? "request" : "requests"}
+              </p>
+            </div>
+          )}
+
+          {/* The table scrolls horizontally inside the card on small screens. */}
+          <div
+            className={
+              embedded ? "overflow-x-auto" : "hidden overflow-x-auto lg:block"
+            }
+          >
+            <table
+              className={`w-full ${tableMinWidth} border-collapse text-left`}
+            >
               <thead>
                 <tr className="bg-[#faf9f7] text-xs font-semibold text-gray-500">
                   <th className="px-6 py-5">Recipient</th>
@@ -280,7 +342,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
               </thead>
 
               <tbody>
-                {filteredRequests.map((request, index) => (
+                {visibleRequests.map((request, index) => (
                   <tr
                     key={request._id ?? index}
                     className="border-t border-gray-100 transition hover:bg-gray-50/60"
@@ -292,7 +354,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
                       </p>
 
                       <p className="mt-2 text-xs text-gray-400">
-                        {request.hospitalName}
+                        Requested by: {request.requesterName}
                       </p>
                     </td>
 
@@ -353,34 +415,29 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
                         <button
                           type="button"
                           onClick={() => handleView(request)}
-                          className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-blue-600"
+                          className={actionClassName}
                         >
                           <Eye size={14} />
                           View
                         </button>
-                        {user?.role === "volunteer" ? (
-                          <></>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(request)}
-                              className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-blue-600"
-                            >
-                              <Pencil size={14} />
-                              Edit
-                            </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(request)}
-                              className="inline-flex items-center cursor-pointer gap-1 text-[#bd7777] transition hover:text-red-600"
-                            >
-                              <Trash2 size={14} />
-                              Delete
-                            </button>
-                          </>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(request)}
+                          className={actionClassName}
+                        >
+                          <Pencil size={14} />
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(request)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-[#bd7777] transition hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                        >
+                          <Trash2 size={14} />
+                          Delete
+                        </button>
 
                         {/* Done and Cancel only for In Progress */}
                         {request.status === "inprogress" && (
@@ -388,7 +445,7 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
                             <button
                               type="button"
                               onClick={() => handleDone("done", request._id)}
-                              className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-emerald-600"
+                              className={actionClassName}
                             >
                               <Check size={14} />
                               Done
@@ -397,9 +454,9 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
                             <button
                               type="button"
                               onClick={() =>
-                                handleCancel("cancel", request._id)
+                                handleCancel("canceled", request._id)
                               }
-                              className="inline-flex items-center cursor-pointer gap-1 text-gray-500 transition hover:text-red-600"
+                              className={actionClassName}
                             >
                               <X size={14} />
                               Cancel
@@ -414,23 +471,24 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
             </table>
           </div>
 
-          {/* Mobile cards */}
-          <div className="space-y-4 p-4 lg:hidden">
-            {filteredRequests.map((request, index) => (
-              <div
-                key={request._id ?? index}
-                className="rounded-xl border border-gray-100 p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">
-                      {request.recipientName}
-                    </h3>
+          {/* Mobile cards are only needed on the full request pages. */}
+          {!embedded && (
+            <div className="space-y-4 p-4 lg:hidden">
+              {visibleRequests.map((request, index) => (
+                <div
+                  key={request._id ?? index}
+                  className="rounded-xl border border-gray-100 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold text-gray-900">
+                        {request.recipientName}
+                      </h3>
 
-                    <p className="mt-1 text-xs text-gray-400">
-                      {request.hospitalName}
-                    </p>
-                  </div>
+                      <p className="mt-1 text-xs text-gray-400">
+                        Requested by: {request.requesterName}
+                      </p>
+                    </div>
 
                   <span
                     className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold ${getStatusStyle(
@@ -488,41 +546,36 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
                   <button
                     type="button"
                     onClick={() => handleView(request)}
-                    className="inline-flex items-center gap-1 text-gray-500 hover:text-blue-600"
+                    className={actionClassName}
                   >
                     <Eye size={14} />
                     View
                   </button>
-                  {user?.role === "volunteer" ? (
-                    <></>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(request)}
-                        className="inline-flex items-center gap-1 text-gray-500 hover:text-blue-600"
-                      >
-                        <Pencil size={14} />
-                        Edit
-                      </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(request)}
-                        className="inline-flex items-center gap-1 text-red-500 hover:text-red-700"
-                      >
-                        <Trash2 size={14} />
-                        Delete
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(request)}
+                    className={actionClassName}
+                  >
+                    <Pencil size={14} />
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(request)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-red-500 transition hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                  >
+                    <Trash2 size={14} />
+                    Delete
+                  </button>
 
                   {request.status === "inprogress" && (
                     <>
                       <button
                         type="button"
                         onClick={() => handleDone("done", request._id)}
-                        className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700"
+                        className={actionClassName}
                       >
                         <Check size={14} />
                         Done
@@ -530,8 +583,10 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
 
                       <button
                         type="button"
-                        onClick={() => handleCancel("cancel", request._id)}
-                        className="inline-flex items-center gap-1 text-red-500 hover:text-red-700"
+                        onClick={() =>
+                          handleCancel("canceled", request._id)
+                        }
+                        className={actionClassName}
                       >
                         <X size={14} />
                         Cancel
@@ -540,11 +595,12 @@ const AllRequestClient = ({ data }: AllRequestClientProps) => {
                   )}
                 </div>
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {/* Empty state */}
-          {filteredRequests.length === 0 && (
+          {visibleRequests.length === 0 && (
             <div className="px-5 py-16 text-center">
               <p className="text-base font-semibold text-gray-700">
                 No donation requests found

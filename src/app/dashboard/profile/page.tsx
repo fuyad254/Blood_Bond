@@ -134,6 +134,9 @@ export default function ProfilePage() {
   const [isSaving, setIsSaving] = React.useState(false);
   const [initialized, setInitialized] = React.useState(false);
 
+  // The session comes from an external auth store, so this effect intentionally
+  // hydrates the form once when that data becomes available.
+  /* eslint-disable react-hooks/set-state-in-effect */
   React.useEffect(() => {
     if (!user || initialized) return;
     setForm({
@@ -146,6 +149,7 @@ export default function ProfilePage() {
     setAvatarPreview(user.avatar || user.image || "");
     setInitialized(true);
   }, [user, initialized]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>

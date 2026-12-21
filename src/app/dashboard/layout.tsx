@@ -284,12 +284,6 @@ export default function DashboardLayout({
           </div>
 
           <main className="p-4 sm:p-6 lg:p-0">
-            <div className="mb-5 hidden lg:block">
-              <p className="text-sm text-muted-foreground">Dashboard</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                {currentRoute}
-              </h1>
-            </div>
             {children}
           </main>
         </div>
