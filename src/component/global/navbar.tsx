@@ -50,7 +50,7 @@ const navLinks: NavLink[] = [
   { name: "Find a Donor", href: "/find-donor", icon: UserRound },
   {
     name: "Funding",
-    href: "/funding",
+    href: "/dashboard/funding",
     icon: Wallet,
     signedInOnly: true,
   },

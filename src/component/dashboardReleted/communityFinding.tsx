@@ -152,6 +152,15 @@ const formatCurrency = (value: number) => {
 };
 
 
+function DateFormat({date}:{date: string;}) {
+  const formattedDate = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Dhaka",
+  }).format(new Date(date));
+  return <p>{formattedDate}</p>;
+}
 
 
   return (
@@ -200,7 +209,7 @@ const formatCurrency = (value: number) => {
                 </p>
 
                 <h2 className="mt-2 text-3xl font-bold tracking-tight">
-                  ৳{formatCurrency(totalContributions)}
+                  ${formatCurrency(totalContributions)}
                 </h2>
               </div>
             </div>
@@ -264,14 +273,14 @@ const formatCurrency = (value: number) => {
                       {/* Amount */}
                       <td className="px-6 py-5">
                         <span className="text-sm font-semibold text-gray-900">
-                          ৳{formatCurrency(contribution.amount)}
+                          ${formatCurrency(contribution.amount)}
                         </span>
                       </td>
 
                       {/* Date */}
                       <td className="px-6 py-5">
                         <span className="text-sm text-gray-500">
-                          {contribution.createdAt}
+                          <DateFormat date={contribution.createdAt} />
                         </span>
                       </td>
                     </tr>

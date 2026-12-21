@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { stripe } from "@/lib/stripe";
+import { createFunding } from "@/api/apiCallToBackend";
 
 interface SuccessPageProps {
   searchParams: Promise<{
@@ -45,77 +46,15 @@ export default async function SuccessPage({
     return <PaymentNotConfirmed />;
   }
 
-  // Extract payment intent ID safely.
-  const paymentIntentId =
-    typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : session.payment_intent?.id ?? null;
-
-  // ==========================================
-  // PAYMENT DATA OBJECT
-  // You can send this object to your backend API
-  // ==========================================
-
   const paymentData = {
     // Stripe information
-    stripeSessionId: session.id,
-    paymentIntentId,
-    customerId:
-      typeof session.customer === "string"
-        ? session.customer
-        : session.customer?.id ?? null,
-
-    // Payment information
-    paymentStatus: session.payment_status,
-    sessionStatus: session.status,
-    paymentMode: session.mode,
-    isLiveMode: session.livemode,
-
-    // Amount information (Stripe amounts are in smallest currency units)
-    amountTotal: session.amount_total,
-    amountSubtotal: session.amount_subtotal,
-    amountDiscount: session.total_details?.amount_discount ?? 0,
-    amountTax: session.total_details?.amount_tax ?? 0,
-    amountShipping: session.total_details?.amount_shipping ?? 0,
-    currency: session.currency?.toUpperCase() ?? null,
-
-    // Customer information
-    customer: {
-      name: session.customer_details?.name ?? null,
-      email: session.customer_details?.email ?? null,
-      phone: session.customer_details?.phone ?? null,
-      address: session.customer_details?.address ?? null,
-    },
-
-    // Payment method information
-    paymentMethodTypes: session.payment_method_types,
-
-    // Additional information
-    clientReferenceId: session.client_reference_id,
-    metadata: session.metadata,
-
-    // Timestamps
-    createdAt: new Date(session.created * 1000).toISOString(),
-    expiresAt: session.expires_at
-      ? new Date(session.expires_at * 1000).toISOString()
-      : null,
-
-    // Record creation timestamp
-    verifiedAt: new Date().toISOString(),
+    sessionId: session.id,
+    
   };
 
-  console.log(paymentData);
-
-  // Later, you can send paymentData to your backend API here.
-  // Example:
-  //
-  // await fetch("/api/payments", {
-  //   method: "POST",
-  //   headers: {
-  //     "Content-Type": "application/json",
-  //   },
-  //   body: JSON.stringify(paymentData),
-  // });
+  const result= await createFunding(paymentData)
+  console.log(result);
+  
 
   // Format donation amount for display.
   const donationAmount = new Intl.NumberFormat("en-US", {

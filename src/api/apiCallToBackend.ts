@@ -12,6 +12,12 @@ export const createDonation= async(data:IDonation)=>{
     return response.json();
 }
 
+//create payment 
+export const createFunding= async(data:{sessionId:string})=>{
+    const response = await authProtect(`${url}/api/v1/funding/new`, "POST", data);
+    return response.json();
+}
+
 //get all user on admin dashboard
 export const getAllUser= async()=>{
     const response = await authProtect(`${url}/api/v1/user`, "GET");

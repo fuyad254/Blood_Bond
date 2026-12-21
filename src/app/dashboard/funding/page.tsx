@@ -5,8 +5,7 @@ const CommunityFundingPage = async () => {
   const data = await getFundingData();
 
   const fundingData = data.data;
-  const totalFund = data.totalAmount.totalAmount;
-
+  const totalFund = data.totalAmount[0].totalAmount;
   return (
     <CommunityFunding
       fundingData={fundingData}
