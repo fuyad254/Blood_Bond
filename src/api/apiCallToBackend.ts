@@ -40,6 +40,12 @@ export const getDonationOnPublic= async(): Promise<IDonationRequest[]>=>{
     return [];
 }
 
+//update donation status after donat a request
+export const updateDonationStatusToDonatRequest= async(id:string|undefined, UpdateData:{donorName: string, donorEmail:string, status:string})=>{
+    const response = await authProtect(`${url}/api/v1/donation/update/${id}`, "PATCH", UpdateData);
+    return response.json();
+}
+
 //get all user on admin dashboard
 export const getAllUser= async()=>{
     const response = await authProtect(`${url}/api/v1/user`, "GET");

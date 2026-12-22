@@ -184,7 +184,7 @@ const page = () => {
                     Blood Bond
                 </p>
                 <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                    Find a donor
+                    Find a Donation Request
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
                     Browse open donation requests and view the full details of

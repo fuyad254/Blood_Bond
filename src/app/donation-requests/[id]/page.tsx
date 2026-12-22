@@ -182,35 +182,20 @@ const DonationDetails = async ({
                         label="Requester email"
                         value={displayValue(request.requesterEmail)}
                     />
-                    <DetailItem
-                        icon={ShieldCheck}
-                        label="Status"
-                        value={statusLabel(request.status)}
-                    />
-                    <DetailItem
-                        icon={UserRound}
-                        label="Assigned donor"
-                        value={displayValue(request.donorName)}
-                    />
-                    <DetailItem
-                        icon={Mail}
-                        label="Donor email"
-                        value={displayValue(request.donorEmail)}
-                    />
                 </div>
 
-                <div className="mt-6 rounded-xl border border-border bg-muted/20 p-4">
-                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        <MessageSquareText className="size-4" />
-                        Request message
-                    </p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
-                        {displayValue(request.requestMessage)}
-                    </p>
-                </div>
             </section>
 
             <section className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                
+                {request.requesterEmail === session?.user.email ? 
+                (<>
+                <h2 className="text-lg font-semibold text-foreground">
+                        You can&apos;t donate to your own request
+                    </h2>
+                </>)
+                :
+                (<>
                 <div>
                     <h2 className="text-lg font-semibold text-foreground">
                         Ready to help?
@@ -219,12 +204,13 @@ const DonationDetails = async ({
                         Confirm your donation for {displayValue(request.recipientName)}.
                     </p>
                 </div>
-
                 <DonateRequestButton
                     requestId={request._id ?? ''}
                     donorName={session.user.name ?? ''}
                     donorEmail={session.user.email ?? ''}
                 />
+                </>)}
+                
             </section>
         </>
     );
@@ -234,7 +220,7 @@ const page = ({ params }: { params: Promise<{ id: string }> }) => {
     return (
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
             <Link
-                href="/find-donor"
+                href="/donation-requests"
                 className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
             >
                 <ArrowLeft className="size-4" />
