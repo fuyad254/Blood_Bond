@@ -63,11 +63,11 @@ export default function DonationRequestForm({
   const user = session?.user;
 
   const [submit, isSubmit] = useState(false);
-
+  
   const [formData, setFormData] = useState<IDonation>({
     requesterName: user?.name ?? "",
     requesterEmail: user?.email ?? "",
-
+    
     donorName: "",
     donorEmail: "",
 
@@ -88,7 +88,11 @@ export default function DonationRequestForm({
     createdAt: initialData?.createdAt ?? new Date().toISOString(),
     updatedAt: initialData?.updatedAt ?? new Date().toISOString(),
   });
-
+  
+  if(session?.user.status==="blocked"){
+    router.push('/block-user')
+    return
+  }
   // Upazila options depend on selected district.
   const upazilaOptions = getUpazilas(formData.recipientDistrict);
 
@@ -115,10 +119,9 @@ export default function DonationRequestForm({
     const result = await createDonation(submissionData);
 
     if (result) {
-      router.push('/');
+      router.push("/dashboard");
       isSubmit(false);
     }
-    console.log("Donation Request Data:", submissionData);
     console.log(result);
 
     // TODO: Implement API call here

@@ -12,6 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { authClient } from "@/lib/auth-client";
 
 interface AllRequestClientProps {
   data: IDonation[];
@@ -247,6 +248,10 @@ const AllRequestClient = ({
   const actionClassName =
     "inline-flex cursor-pointer items-center gap-1 rounded-sm text-gray-500 transition hover:text-[#c83f3f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c83f3f]/30";
 
+  const { data: session } = authClient.useSession();
+  // check role for volunteer that he can't delete or edit all donation request only can his request
+  const checkRole = session?.user.role === "volunteer";
+
   return (
     <div className={cardClassName}>
       <div className={innerClassName}>
@@ -421,23 +426,54 @@ const AllRequestClient = ({
                           View
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleEdit(request)}
-                          className={actionClassName}
-                        >
-                          <Pencil size={14} />
-                          Edit
-                        </button>
+                        {checkRole &&
+                        request.requesterEmail === session?.user.email ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(request)}
+                              className={actionClassName}
+                            >
+                              <Pencil size={14} />
+                              Edit
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(request)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-[#bd7777] transition hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
-                        >
-                          <Trash2 size={14} />
-                          Delete
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(request)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-[#bd7777] transition hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                            >
+                              <Trash2 size={14} />
+                              Delete
+                            </button>
+                          </>
+                        ) : (
+                          <></>
+                        )}
+
+                        {checkRole !== true ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(request)}
+                              className={actionClassName}
+                            >
+                              <Pencil size={14} />
+                              Edit
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(request)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-[#bd7777] transition hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                            >
+                              <Trash2 size={14} />
+                              Delete
+                            </button>
+                          </>
+                        ) : (
+                          <></>
+                        )}
 
                         {/* Done and Cancel only for In Progress */}
                         {request.status === "inprogress" && (
@@ -490,111 +526,142 @@ const AllRequestClient = ({
                       </p>
                     </div>
 
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold ${getStatusStyle(
-                      request.status,
-                    )}`}
-                  >
-                    {getStatusLabel(request.status)}
-                  </span>
-                </div>
-
-                <div className="my-4 grid grid-cols-2 gap-4 border-y border-gray-100 py-4 text-sm">
-                  <div>
-                    <p className="text-xs text-gray-400">Location</p>
-                    <p className="mt-1 text-gray-700">
-                      {request.recipientUpazila}, {request.recipientDistrict}
-                    </p>
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold ${getStatusStyle(
+                        request.status,
+                      )}`}
+                    >
+                      {getStatusLabel(request.status)}
+                    </span>
                   </div>
 
-                  <div>
-                    <p className="text-xs text-gray-400">Blood group</p>
-                    <p className="mt-1 font-bold text-[#bd4141]">
-                      {request.bloodGroup}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-gray-400">Date</p>
-                    <p className="mt-1 text-gray-700">
-                      {formatDate(request.donationDate)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-gray-400">Time</p>
-                    <p className="mt-1 text-gray-700">{request.donationTime}</p>
-                  </div>
-                </div>
-
-                {request.status === "inprogress" && (
-                  <div className="mb-4 rounded-lg bg-blue-50 p-3">
-                    <p className="text-xs font-semibold text-blue-700">
-                      Donor: {request.donorName || "Not assigned"}
-                    </p>
-
-                    {request.donorEmail && (
-                      <p className="mt-1 text-xs text-blue-600">
-                        {request.donorEmail}
+                  <div className="my-4 grid grid-cols-2 gap-4 border-y border-gray-100 py-4 text-sm">
+                    <div>
+                      <p className="text-xs text-gray-400">Location</p>
+                      <p className="mt-1 text-gray-700">
+                        {request.recipientUpazila}, {request.recipientDistrict}
                       </p>
-                    )}
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-400">Blood group</p>
+                      <p className="mt-1 font-bold text-[#bd4141]">
+                        {request.bloodGroup}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-400">Date</p>
+                      <p className="mt-1 text-gray-700">
+                        {formatDate(request.donationDate)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-400">Time</p>
+                      <p className="mt-1 text-gray-700">
+                        {request.donationTime}
+                      </p>
+                    </div>
                   </div>
-                )}
-
-                {/* Mobile actions */}
-                <div className="flex flex-wrap gap-3 text-xs font-medium">
-                  <button
-                    type="button"
-                    onClick={() => handleView(request)}
-                    className={actionClassName}
-                  >
-                    <Eye size={14} />
-                    View
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(request)}
-                    className={actionClassName}
-                  >
-                    <Pencil size={14} />
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(request)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-red-500 transition hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
-                  >
-                    <Trash2 size={14} />
-                    Delete
-                  </button>
 
                   {request.status === "inprogress" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleDone("done", request._id)}
-                        className={actionClassName}
-                      >
-                        <Check size={14} />
-                        Done
-                      </button>
+                    <div className="mb-4 rounded-lg bg-blue-50 p-3">
+                      <p className="text-xs font-semibold text-blue-700">
+                        Donor: {request.donorName || "Not assigned"}
+                      </p>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCancel("canceled", request._id)
-                        }
-                        className={actionClassName}
-                      >
-                        <X size={14} />
-                        Cancel
-                      </button>
-                    </>
+                      {request.donorEmail && (
+                        <p className="mt-1 text-xs text-blue-600">
+                          {request.donorEmail}
+                        </p>
+                      )}
+                    </div>
                   )}
+
+                  {/* Mobile actions */}
+                  <div className="flex flex-wrap gap-3 text-xs font-medium">
+                    <button
+                      type="button"
+                      onClick={() => handleView(request)}
+                      className={actionClassName}
+                    >
+                      <Eye size={14} />
+                      View
+                    </button>
+                    
+                    {checkRole &&
+                    request.requesterEmail === session?.user.email ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(request)}
+                          className={actionClassName}
+                        >
+                          <Pencil size={14} />
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(request)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-red-500 transition hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                        >
+                          <Trash2 size={14} />
+                          Delete
+                        </button>
+                      </>
+                    ) : (
+                      <></>
+                    )}
+
+                    {checkRole !== true ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(request)}
+                          className={actionClassName}
+                        >
+                          <Pencil size={14} />
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(request)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-red-500 transition hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                        >
+                          <Trash2 size={14} />
+                          Delete
+                        </button>
+                      </>
+                    ) : (
+                      <></>
+                    )}
+
+                    {request.status === "inprogress" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleDone("done", request._id)}
+                          className={actionClassName}
+                        >
+                          <Check size={14} />
+                          Done
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCancel("canceled", request._id)}
+                          className={actionClassName}
+                        >
+                          <X size={14} />
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
               ))}
             </div>
           )}
