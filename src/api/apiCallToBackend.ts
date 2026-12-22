@@ -123,3 +123,25 @@ export const deleteDonation= async(id:string|undefined)=>{
     const response = await authProtect(`${url}/api/v1/donation/delete/${id}`, "DELETE");
     return response.json();
 }
+
+//search donors by blood group and location
+// Placeholder until the donor data/endpoint is ready.
+export const getDonorsBySearch = async (query: string): Promise<IDonationRequest[]> => {
+    const response = await authProtect(`${url}/api/v1/donation/request/pending?${query}`, "GET");
+    const payload: unknown = await response.json();
+
+    if (Array.isArray(payload)) {
+        return payload as IDonationRequest[];
+    }
+
+    if (payload && typeof payload === "object") {
+        const record = payload as Record<string, unknown>;
+        const nested = record.data ?? record.donations ?? record.requests;
+
+        if (Array.isArray(nested)) {
+            return nested as IDonationRequest[];
+        }
+    }
+
+    return [];
+}
