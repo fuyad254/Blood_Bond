@@ -7,76 +7,10 @@ import { ImagePlus, LoaderCircle, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { DISTRICTS, getUpazilas } from "@/lib/bd-locations";
 import { cn } from "@/lib/utils";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
-
-const DISTRICTS = [
-  "Bagerhat",
-  "Bandarban",
-  "Barguna",
-  "Barishal",
-  "Bhola",
-  "Bogura",
-  "Brahmanbaria",
-  "Chandpur",
-  "Chapai Nawabganj",
-  "Chattogram",
-  "Chuadanga",
-  "Cox's Bazar",
-  "Cumilla",
-  "Dhaka",
-  "Dinajpur",
-  "Faridpur",
-  "Feni",
-  "Gaibandha",
-  "Gazipur",
-  "Gopalganj",
-  "Habiganj",
-  "Jamalpur",
-  "Jashore",
-  "Jhalokati",
-  "Jhenaidah",
-  "Joypurhat",
-  "Khagrachari",
-  "Khulna",
-  "Kishoreganj",
-  "Kurigram",
-  "Kushtia",
-  "Lakshmipur",
-  "Lalmonirhat",
-  "Madaripur",
-  "Magura",
-  "Manikganj",
-  "Meherpur",
-  "Moulvibazar",
-  "Munshiganj",
-  "Mymensingh",
-  "Naogaon",
-  "Narail",
-  "Narayanganj",
-  "Narsingdi",
-  "Natore",
-  "Netrokona",
-  "Nilphamari",
-  "Noakhali",
-  "Pabna",
-  "Panchagarh",
-  "Patuakhali",
-  "Pirojpur",
-  "Rajbari",
-  "Rajshahi",
-  "Rangamati",
-  "Rangpur",
-  "Satkhira",
-  "Shariatpur",
-  "Sherpur",
-  "Sirajganj",
-  "Sunamganj",
-  "Sylhet",
-  "Tangail",
-  "Thakurgaon",
-] as const;
 
 type ProfileForm = {
   name: string;
@@ -151,10 +85,18 @@ export default function ProfilePage() {
   }, [user, initialized]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Upazila options depend on selected district.
+  const upazilaOptions = getUpazilas(form.district);
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
+    // Reset upazila when district changes to avoid mismatched selection.
+    if (name === "district") {
+      setForm((prev) => ({ ...prev, district: value, upazila: "" }));
+      return;
+    }
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -397,6 +339,10 @@ export default function ProfilePage() {
                 <option value="" disabled>
                   Select your district
                 </option>
+                {/* Keep existing saved value visible if it's outside the current list */}
+                {form.district && !DISTRICTS.includes(form.district) && (
+                  <option value={form.district}>{form.district}</option>
+                )}
                 {DISTRICTS.map((district) => (
                   <option key={district} value={district}>
                     {district}
@@ -409,16 +355,28 @@ export default function ProfilePage() {
               <label htmlFor="upazila" className={labelClassName}>
                 Upazila
               </label>
-              <input
+              <select
                 id="upazila"
                 name="upazila"
-                type="text"
                 required
                 value={form.upazila}
                 onChange={handleChange}
-                placeholder="Enter your upazila"
-                className={inputClassName}
-              />
+                disabled={!form.district}
+                className={cn(inputClassName, "pr-10")}
+              >
+                <option value="" disabled>
+                  {form.district ? "Select your upazila" : "Select district first"}
+                </option>
+                {/* Keep existing saved value visible if it's outside the current list */}
+                {form.upazila && !upazilaOptions.includes(form.upazila) && (
+                  <option value={form.upazila}>{form.upazila}</option>
+                )}
+                {upazilaOptions.map((upazila) => (
+                  <option key={upazila} value={upazila}>
+                    {upazila}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

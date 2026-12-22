@@ -37,73 +37,8 @@ import { BloodGroup } from "@/type/donationRequest";
 import { IDonation } from "@/type/createDonation";
 import { createDonation } from "@/api/apiCallToBackend";
 import { authClient } from "@/lib/auth-client";
+import { DISTRICTS, getUpazilas } from "@/lib/bd-locations";
 import { useRouter } from "next/navigation";
-
-const districts = [
-  "Bagerhat",
-  "Bandarban",
-  "Barguna",
-  "Barishal",
-  "Bhola",
-  "Bogura",
-  "Brahmanbaria",
-  "Chandpur",
-  "Chattogram",
-  "Chuadanga",
-  "Cox's Bazar",
-  "Cumilla",
-  "Dhaka",
-  "Dinajpur",
-  "Faridpur",
-  "Feni",
-  "Gaibandha",
-  "Gazipur",
-  "Gopalganj",
-  "Habiganj",
-  "Jamalpur",
-  "Jashore",
-  "Jhalokati",
-  "Jhenaidah",
-  "Joypurhat",
-  "Khagrachhari",
-  "Khulna",
-  "Kishoreganj",
-  "Kurigram",
-  "Kushtia",
-  "Lakshmipur",
-  "Lalmonirhat",
-  "Madaripur",
-  "Magura",
-  "Manikganj",
-  "Meherpur",
-  "Moulvibazar",
-  "Munshiganj",
-  "Mymensingh",
-  "Naogaon",
-  "Narail",
-  "Narayanganj",
-  "Narsingdi",
-  "Natore",
-  "Netrokona",
-  "Nilphamari",
-  "Noakhali",
-  "Pabna",
-  "Panchagarh",
-  "Patuakhali",
-  "Pirojpur",
-  "Rajbari",
-  "Rajshahi",
-  "Rangamati",
-  "Rangpur",
-  "Satkhira",
-  "Shariatpur",
-  "Sherpur",
-  "Sirajganj",
-  "Sunamganj",
-  "Sylhet",
-  "Tangail",
-  "Thakurgaon",
-];
 
 const bloodGroups: BloodGroup[] = [
   "A+",
@@ -154,10 +89,15 @@ export default function DonationRequestForm({
     updatedAt: initialData?.updatedAt ?? new Date().toISOString(),
   });
 
+  // Upazila options depend on selected district.
+  const upazilaOptions = getUpazilas(formData.recipientDistrict);
+
   const handleChange = (name: keyof IDonation, value: string) => {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+      // Reset upazila when district changes to avoid mismatched selection.
+      ...(name === "recipientDistrict" ? { recipientUpazila: "" } : {}),
     }));
   };
 
@@ -310,7 +250,7 @@ export default function DonationRequestForm({
                   </SelectTrigger>
 
                   <SelectContent className="max-h-72">
-                    {districts.map((district) => (
+                    {DISTRICTS.map((district) => (
                       <SelectItem key={district} value={district}>
                         {district}
                       </SelectItem>
@@ -319,17 +259,34 @@ export default function DonationRequestForm({
                 </Select>
               </div>
 
-              {/* Upazila */}
+              {/* Upazila (depends on district) */}
               <div className="space-y-2">
                 <Label>Recipient Upazila</Label>
-                <Input
-                  placeholder="Enter recipient upazila"
+                <Select
                   value={formData.recipientUpazila}
-                  onChange={(e) =>
-                    handleChange("recipientUpazila", e.target.value)
+                  onValueChange={(value) =>
+                    handleChange("recipientUpazila", value)
                   }
-                  required
-                />
+                  disabled={!formData.recipientDistrict}
+                >
+                  <SelectTrigger className="w-full bg-white">
+                    <SelectValue
+                      placeholder={
+                        formData.recipientDistrict
+                          ? "Select recipient upazila"
+                          : "Select district first"
+                      }
+                    />
+                  </SelectTrigger>
+
+                  <SelectContent className="max-h-72">
+                    {upazilaOptions.map((upazila) => (
+                      <SelectItem key={upazila} value={upazila}>
+                        {upazila}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>
