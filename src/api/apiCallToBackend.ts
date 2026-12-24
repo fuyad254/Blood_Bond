@@ -92,8 +92,8 @@ export const getTotalFundingAmount= async()=>{
 }
 
 //get donor won created donation request
-export const getDonorCreatedRequest= async(email:string|undefined)=>{
-    const response = await authProtect(`${url}/api/v1/donation/user/${email}`, "GET");
+export const getDonorCreatedRequest= async(email:string|undefined, page=1, limit=15): Promise<IPaginatedDonations>=>{
+    const response = await authProtect(`${url}/api/v1/donation/user/${email}?page=${page}&limit=${limit}`, "GET");
     return response.json();
 }
 
