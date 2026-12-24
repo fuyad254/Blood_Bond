@@ -22,6 +22,7 @@ export const authProtect = async (url: string, method: string, data?: unknown) =
 
     const response = await fetch(url, {
         method: method,
+        cache: 'no-store',
         headers: {
             'Content-Type': 'application/json',
             // 'Authorization': `Bearer ${token}`

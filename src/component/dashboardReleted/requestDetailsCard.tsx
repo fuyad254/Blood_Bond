@@ -2,7 +2,12 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { Plus, Eye, Pencil, Trash2, Check, X } from "lucide-react";
-import { BloodGroup, IDonation, IDonationStatus } from "@/type/donationRequest";
+import {
+  BloodGroup,
+  IDonation,
+  IDonationStatus,
+  IPaginationMeta,
+} from "@/type/donationRequest";
 import Link from "next/link";
 import {
   deleteDonation,
@@ -12,6 +17,15 @@ import {
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { authClient } from "@/lib/auth-client";
 
 interface AllRequestClientProps {
@@ -22,6 +36,10 @@ interface AllRequestClientProps {
   showFilters?: boolean;
   // Maximum rows to render when filters are hidden.
   limit?: number;
+  // Server-side pagination metadata; when provided, the pagination bar is shown.
+  meta?: IPaginationMeta;
+  // Base path used to build page links.
+  basePath?: string;
 }
 
 type FilterStatus = "all" | IDonationStatus;
@@ -58,11 +76,37 @@ const filters: { label: string; value: FilterStatus }[] = [
   { label: "Canceled", value: "canceled" },
 ];
 
+function getPageItems(currentPage: number, totalPages: number) {
+  const pages = new Set([
+    1,
+    totalPages,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+  ]);
+  const sortedPages = Array.from(pages)
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b);
+
+  const items: Array<number | "ellipsis"> = [];
+  sortedPages.forEach((page, index) => {
+    const previous = sortedPages[index - 1];
+    if (previous !== undefined && page - previous > 1) {
+      items.push("ellipsis");
+    }
+    items.push(page);
+  });
+
+  return items;
+}
+
 const AllRequestClient = ({
   data,
   embedded = false,
   showFilters = true,
   limit,
+  meta,
+  basePath = "/dashboard/all-request",
 }: AllRequestClientProps) => {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [dialogMode, setDialogMode] = useState<DialogMode | null>(null);
@@ -319,10 +363,21 @@ const AllRequestClient = ({
                 })}
               </div>
 
-              <p className="text-sm text-gray-400">
-                {visibleRequests.length}{" "}
-                {visibleRequests.length === 1 ? "request" : "requests"}
-              </p>
+              {meta && activeFilter === "all" ? (
+                <p className="text-sm text-gray-400">
+                  {meta.total === 0
+                    ? "0 requests"
+                    : `Showing ${(meta.page - 1) * meta.limit + 1}–${Math.min(
+                        meta.page * meta.limit,
+                        meta.total,
+                      )} of ${meta.total} requests`}
+                </p>
+              ) : (
+                <p className="text-sm text-gray-400">
+                  {visibleRequests.length}{" "}
+                  {visibleRequests.length === 1 ? "request" : "requests"}
+                </p>
+              )}
             </div>
           )}
 
@@ -676,6 +731,61 @@ const AllRequestClient = ({
               <p className="mt-2 text-sm text-gray-400">
                 There are no requests in this category yet.
               </p>
+            </div>
+          )}
+
+          {/* Server-side pagination (shadcn/ui) */}
+          {meta && meta.totalPages > 1 && (
+            <div className="border-t border-gray-100 px-5 py-4">
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href={`${basePath}?page=${Math.max(1, meta.page - 1)}`}
+                      aria-disabled={meta.page <= 1 || undefined}
+                      tabIndex={meta.page <= 1 ? -1 : undefined}
+                      className={
+                        meta.page <= 1
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                    />
+                  </PaginationItem>
+
+                  {getPageItems(meta.page, meta.totalPages).map((item, index) =>
+                    item === "ellipsis" ? (
+                      <PaginationItem key={`ellipsis-${index}`}>
+                        <PaginationEllipsis />
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={item}>
+                        <PaginationLink
+                          href={`${basePath}?page=${item}`}
+                          isActive={item === meta.page}
+                        >
+                          {item}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ),
+                  )}
+
+                  <PaginationItem>
+                    <PaginationNext
+                      href={`${basePath}?page=${Math.min(
+                        meta.totalPages,
+                        meta.page + 1,
+                      )}`}
+                      aria-disabled={meta.page >= meta.totalPages || undefined}
+                      tabIndex={meta.page >= meta.totalPages ? -1 : undefined}
+                      className={
+                        meta.page >= meta.totalPages
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
             </div>
           )}
         </div>

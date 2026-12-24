@@ -29,3 +29,15 @@ export interface IDonation {
   createdAt: Date | string;
   updatedAt: Date | string;
 }
+
+export interface IPaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface IPaginatedDonations {
+  data: IDonation[];
+  meta: IPaginationMeta;
+}

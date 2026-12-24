@@ -1,7 +1,10 @@
 'use server'
 
 import { IDonation } from "@/type/createDonation";
-import { IDonation as IDonationRequest } from "@/type/donationRequest";
+import {
+  IDonation as IDonationRequest,
+  IPaginatedDonations,
+} from "@/type/donationRequest";
 import { authProtect } from "./authProtect/action";
 import { IUpdateData } from "@/component/dashboardReleted/requestDetailsCard";
 
@@ -107,8 +110,8 @@ export const editDonationRequestData= async(id:string|undefined, UpdateData:IUpd
 }
 
 //get all donation request on admin dashboard
-export const getAllRequest= async()=>{
-    const response = await authProtect(`${url}/api/v1/donation/all/request`, "GET");
+export const getAllRequest= async(page=1, limit=15): Promise<IPaginatedDonations>=>{
+    const response = await authProtect(`${url}/api/v1/donation/all/request?page=${page}&limit=${limit}`, "GET");
     return response.json();
 }
 
