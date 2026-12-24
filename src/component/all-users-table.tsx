@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { UpdateUser } from "@/api/apiCallToBackend";
 import { useRouter } from "next/navigation";
+import type { IPaginationMeta } from "@/type/pagination";
 
 export type UserRow = {
   _id?: string;
@@ -54,7 +55,13 @@ function roleStyles(role?: string) {
   return "bg-sky-500/10 text-sky-700 ring-sky-600/20 dark:text-sky-400";
 }
 
-export function AllUsersTable({ users }: { users: UserRow[] }) {
+export function AllUsersTable({
+  users,
+  meta,
+}: {
+  users: UserRow[];
+  meta?: IPaginationMeta;
+}) {
   const [filter, setFilter] = useState<StatusFilter>("all");
 
   const filteredUsers = useMemo(() => {
@@ -94,12 +101,23 @@ export function AllUsersTable({ users }: { users: UserRow[] }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          Total users:{" "}
-          <span className="font-medium text-foreground">
-            {filteredUsers.length}
-          </span>
-        </p>
+        {meta && filter === "all" ? (
+          <p className="text-sm text-muted-foreground">
+            {meta.total === 0
+              ? "Total users: 0"
+              : `Showing ${(meta.page - 1) * meta.limit + 1}–${Math.min(
+                  meta.page * meta.limit,
+                  meta.total,
+                )} of ${meta.total} users`}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Total users:{" "}
+            <span className="font-medium text-foreground">
+              {filteredUsers.length}
+            </span>
+          </p>
+        )}
 
         <div className="flex items-center gap-2">
           <label

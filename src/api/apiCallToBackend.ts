@@ -50,8 +50,8 @@ export const updateDonationStatusToDonatRequest= async(id:string|undefined, Upda
 }
 
 //get all user on admin dashboard
-export const getAllUser= async()=>{
-    const response = await authProtect(`${url}/api/v1/user`, "GET");
+export const getAllUser= async(page=1, limit=15)=>{
+    const response = await authProtect(`${url}/api/v1/user?page=${page}&limit=${limit}`, "GET");
     return response.json();
 }
 

@@ -20,24 +20,17 @@ export interface IDonation {
   hospitalName: string;
   fullAddress: string;
   bloodGroup: BloodGroup;
-  donationDate: string; 
-  donationTime: string; 
+  donationDate: string;
+  donationTime: string;
   requestMessage: string;
-  status: IDonationStatus; 
-  donorName: string ;
-  donorEmail: string ;
+  status: IDonationStatus;
+  donorName: string;
+  donorEmail: string;
   createdAt: Date | string;
   updatedAt: Date | string;
 }
 
-export interface IPaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+import type { IPaginatedResponse } from "./pagination";
 
-export interface IPaginatedDonations {
-  data: IDonation[];
-  meta: IPaginationMeta;
-}
+export type { IPaginationMeta } from "./pagination";
+export type IPaginatedDonations = IPaginatedResponse<IDonation>;

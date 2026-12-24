@@ -1,37 +1,34 @@
 import { getAllRequest } from "@/api/apiCallToBackend";
 import AllRequestClient from "@/component/dashboardReleted/requestDetailsCard";
-import type { IPaginationMeta } from "@/type/donationRequest";
+import {
+  DEFAULT_PAGE_LIMIT,
+  normalizePaginationMeta,
+  parsePageParam,
+} from "@/lib/pagination-params";
 import { Droplets } from "lucide-react";
-
-const DEFAULT_LIMIT = 15;
 
 export default async function AllRequestPage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
-  const { page } = await searchParams;
-  const rawPage = Array.isArray(page) ? page[0] : page;
-  const parsedPage = Number(rawPage);
-  let currentPage =
-    Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-
-  let result = await getAllRequest(currentPage, DEFAULT_LIMIT);
-  const requestedTotalPages = result?.meta?.totalPages ?? 0;
+  let currentPage = parsePageParam((await searchParams).page);
+  let result = await getAllRequest(currentPage, DEFAULT_PAGE_LIMIT);
+  const totalPages = result?.meta?.totalPages ?? 0;
 
   // If the URL asks for a page beyond the last page, load the last page instead.
-  if (requestedTotalPages > 0 && currentPage > requestedTotalPages) {
-    currentPage = requestedTotalPages;
-    result = await getAllRequest(currentPage, result.meta?.limit ?? DEFAULT_LIMIT);
+  if (totalPages > 0 && currentPage > totalPages) {
+    currentPage = totalPages;
+    result = await getAllRequest(currentPage, result.meta?.limit ?? DEFAULT_PAGE_LIMIT);
   }
 
   const data = Array.isArray(result?.data) ? result.data : [];
-  const meta: IPaginationMeta = {
-    total: result?.meta?.total ?? data.length,
-    page: currentPage,
-    limit: result?.meta?.limit ?? DEFAULT_LIMIT,
-    totalPages: Math.max(1, result?.meta?.totalPages ?? 1),
-  };
+  const meta = normalizePaginationMeta(
+    result?.meta,
+    currentPage,
+    data.length,
+    DEFAULT_PAGE_LIMIT,
+  );
 
   return (
     <div className="space-y-6">
