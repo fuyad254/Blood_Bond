@@ -148,3 +148,49 @@ export const getDonorsBySearch = async (query: string): Promise<IDonationRequest
 
     return [];
 }
+
+// Chat message type used by the chat widget.
+export type ChatHistoryItem = {
+    role: "user" | "assistant";
+    content: string;
+};
+
+// Send a chat message to the backend AI/chat endpoint.
+// NOTE: Update the endpoint path and response field to match your real backend.
+// The widget expects a plain-text reply (string) from the backend.
+export const sendChatMessage = async (payload: {
+    message: string;
+    history?: ChatHistoryItem[];
+    previousInteractionId?: string | null;
+}): Promise<{
+    reply: string;
+    interactionId: string | null;
+}> => {
+    // authProtect keeps the same auth/redirect behavior used by other API calls.
+    const response = await authProtect(`${url}/api/v1/chatbot`, "POST", payload);
+    const data: unknown = await response.json();
+    // Normalize common response shapes so the frontend has one stable contract.
+    if (typeof data === "string") {
+        return { reply: data, interactionId: null };
+    }
+
+    if (data && typeof data === "object") {
+        const record = data as Record<string, unknown>;
+        const reply =
+            (typeof record.reply === "string" && record.reply) ||
+            (typeof record.message === "string" && record.message) ||
+            (typeof record.answer === "string" && record.answer) ||
+            (typeof record.text === "string" && record.text) ||
+            // Some APIs nest the payload under `data`.
+            (typeof (record.data as Record<string, unknown> | undefined)?.reply === "string" &&
+                ((record.data as Record<string, unknown>).reply as string)) ||
+            (typeof (record.data as Record<string, unknown> | undefined)?.message === "string" &&
+                ((record.data as Record<string, unknown>).message as string)) ||
+            "";
+            const interactionId = typeof record.interactionId === "string" ? record.interactionId : null;
+
+        return { reply, interactionId };
+    }
+
+    return { reply: "",interactionId: null };
+}

@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/component/global/navbar";
 import { Suspense } from "react";
+// Global chat widget (client component) shown on the full application.
+import ChatWidget from "@/component/chat/chat-widget";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -31,6 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Navbar/>
         </Suspense>
         {children}
+        {/* Floating AI chat assistant (bottom-right). Logged-out users can open/type but cannot submit. */}
+        <ChatWidget />
         </body>
     </html>
   );
