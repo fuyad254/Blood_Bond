@@ -10,11 +10,8 @@ export const getSession= async()=>{
         headers: await headers()
     })
 
-    if(!session || !session.session?.token){
-        redirect('/sign-in')
-    }
 
-    return session.session.token
+    return session?.session.token
 }
 
 export const authProtect = async (url: string, method: string, data?: unknown) => {

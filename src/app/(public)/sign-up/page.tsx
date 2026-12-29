@@ -383,7 +383,7 @@ export default function SignUpPage() {
             <Button
               type="submit"
               size="lg"
-              className="h-11 w-full rounded-full text-sm"
+              className="h-11 w-full cursor-pointer rounded-full text-sm"
               disabled={avatarUploading || isSubmitting}
             >
               {isSubmitting

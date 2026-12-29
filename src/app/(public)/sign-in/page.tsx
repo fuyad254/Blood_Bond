@@ -149,7 +149,7 @@ export default function SignInPage() {
             <Button
               type="submit"
               size="lg"
-              className="h-11 w-full rounded-full text-sm"
+              className="h-11 w-full cursor-pointer rounded-full text-sm"
               disabled={isSubmitting}
             >
               {isSubmitting ? "Signing in..." : "Sign in"}
