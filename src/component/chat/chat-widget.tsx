@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LoaderCircle, MessageCircle, Send, X } from "lucide-react";
+import { LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -65,6 +65,14 @@ function MarkdownMessage({ text }: { text: string }) {
   );
 }
 
+// Suggested questions shown when a new chat session starts (no user messages yet).
+const suggestedQuestions = [
+  "How can I request blood?",
+  "How do I become a blood donor?",
+  "How can I search for donors?",
+  "How can I donate funds on Blood Bond?",
+];
+
 export default function ChatWidget() {
   // Session is used to check login state (logged-out users can type but cannot submit).
   const { data: session } = authClient.useSession();
@@ -126,9 +134,12 @@ export default function ChatWidget() {
 
   const [interactionId, setInteractionId] =
     React.useState<string | null>(null);
-  // Sends the current input to backend and appends the assistant reply.
-  const handleSendMessage = async () => {
-    const trimmedMessage = input.trim();
+  // Show suggested questions only for a new session (before the first user message).
+  const isNewSession = !messages.some((message) => message.role === "user");
+
+  // Sends a message (typed or a suggested question) to backend and appends the assistant reply.
+  const handleSendMessage = async (messageText?: string) => {
+    const trimmedMessage = (messageText ?? input).trim();
 
     // Prevent empty messages, duplicate sends while waiting, and logged-out submission.
     if (!trimmedMessage || isLoading || !isLoggedIn) return;
@@ -155,7 +166,7 @@ export default function ChatWidget() {
       const data = await sendChatMessage({
         message: trimmedMessage,
         history,
-        previousInteractionId: interactionId
+        previousInteractionId: interactionId,
       });
       setInteractionId(data.interactionId);
       console.log(data);
@@ -279,6 +290,34 @@ export default function ChatWidget() {
 
           {/* Input area */}
           <div className="border-t border-border bg-background p-3">
+            {/* Suggested questions for a new chat session. Clicking one sends it to the backend. */}
+            {isNewSession && (
+              <div className="mb-3 rounded-2xl border border-primary/10 bg-gradient-to-b from-primary/5 to-background p-3">
+                <div className="mb-2.5 flex items-center gap-2 px-0.5">
+                  <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Sparkles className="size-3" />
+                  </span>
+                  <p className="text-[11px] font-medium text-muted-foreground">
+                    Try asking
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {suggestedQuestions.map((question) => (
+                    <button
+                      key={question}
+                      type="button"
+                      onClick={() => void handleSendMessage(question)}
+                      disabled={isLoading || !isLoggedIn}
+                      className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-primary/15 bg-background px-3 py-1.5 text-left text-xs text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 hover:text-primary hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-primary/15 disabled:hover:bg-background disabled:hover:text-foreground disabled:hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      <span className="size-1.5 shrink-0 rounded-full bg-primary/40 transition-colors group-hover:bg-primary group-disabled:bg-primary/40" />
+                      <span className="leading-relaxed">{question}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <input
                 ref={inputRef}
