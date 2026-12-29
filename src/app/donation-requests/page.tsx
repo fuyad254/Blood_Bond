@@ -3,6 +3,12 @@ import { IDonation } from "@/type/donationRequest";
 import { ArrowUpRight, CalendarDays, Clock, Droplets, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Donation Requests",
+  description: "Browse open blood donation requests and find people who need support.",
+};
 
 const formatDate = (value: string | Date) => {
   const date = new Date(value);

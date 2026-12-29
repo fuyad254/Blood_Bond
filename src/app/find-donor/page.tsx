@@ -7,6 +7,12 @@ import {
 import type { IDonation } from "@/type/donationRequest";
 import { ArrowUpRight, CalendarDays, Droplets, MapPin } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Find a Donor",
+  description: "Search for blood donors by blood group and location.",
+};
 
 export const instant = false;
 

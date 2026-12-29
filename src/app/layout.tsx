@@ -6,6 +6,7 @@ import { Suspense } from "react";
 // Global chat widget (client component) shown on the full application.
 import ChatWidget from "@/component/chat/chat-widget";
 import { Footer } from "@/components/home/footer";
+import logo from "@/assets/Blood Bond Donation App Logo.png";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -18,9 +19,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Blood Bond | Blood Donation & Funding",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  title: {
+    default: "Blood Bond",
+    template: "%s | Blood Bond",
+  },
   description:
     "Connect blood donors with people in need, request donations, and support life-saving care.",
+  icons: {
+    icon: logo.src,
+    shortcut: logo.src,
+    apple: logo.src,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -90,7 +90,7 @@ export default function DashboardLayout({
 
   React.useEffect(() => {
     if (!isPending && !session?.user) {
-      router.push("/sign-in");
+      router.replace("/unauthenticated");
     }
   }, [isPending, session, router]);
 
@@ -114,7 +114,7 @@ export default function DashboardLayout({
     if (isPending || !session?.user) return;
     const currentItem = navItems.find((item) => item.href === pathname);
     if (currentItem?.roles && !currentItem.roles.includes(role)) {
-      router.replace("/dashboard");
+      router.replace("/unauthorized");
     }
   }, [isPending, session, pathname, role, router]);
 
@@ -122,7 +122,7 @@ export default function DashboardLayout({
     try {
       setIsLoggingOut(true);
       await authClient.signOut();
-      router.push("/sign-in");
+      router.push("/unauthenticated");
       router.refresh();
     } finally {
       setIsLoggingOut(false);

@@ -11,9 +11,9 @@ import { MythsVsFacts } from "@/components/home/myths-vs-facts";
 import { WhyDonate } from "@/components/home/why-donate";
 
 export const metadata: Metadata = {
-  title: "BloodBridge | Connect Donors, Save Lives",
+  title: "Connect Donors, Save Lives",
   description:
-    "Find matching blood donors near you, join as a donor, and learn everything about safe blood donation with BloodBridge.",
+    "Find matching blood donors near you, join as a donor, and learn everything about safe blood donation with Blood Bond.",
 };
 
 export default function Home() {

@@ -18,6 +18,23 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import DonateRequestButton from './donate-request-button';
+import type { Metadata } from 'next';
+
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+    const { id } = await params;
+    const donations = await getDonationOnPublic();
+    const request = donations.find((item) => item._id === id);
+
+    return {
+        title: request?.recipientName
+            ? `${request.recipientName}'s Donation Request`
+            : 'Donation Request',
+    };
+}
 
 const formatDate = (value: string | Date) => {
     const date = new Date(value);

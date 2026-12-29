@@ -27,10 +27,13 @@ export const authProtect = async (url: string, method: string, data?: unknown) =
         body: data ? JSON.stringify(data) : null,
     });
     if(response.status===401){
-        redirect('/sign-in')
+        redirect('/unauthenticated')
     }
     if(response.status===403){
         redirect('/unauthorized')
+    }
+    if(!response.ok){
+        throw new Error(`Request failed with status ${response.status}`);
     }
     return response;
 }

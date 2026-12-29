@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Droplets, Heart, Mail, MapPin, Phone } from "lucide-react";
+import { Heart, Mail, MapPin, Phone } from "lucide-react";
 
 import { CONTACT_INFO, FOOTER_LINKS } from "./data";
 import { Reveal } from "./motion";
+import logo from "@/assets/Blood Bond Donation App Logo.png";
 
 function XIcon({ className }: { className?: string }) {
   return (
@@ -25,14 +27,18 @@ export function Footer() {
           <div>
             <Link
               href="/"
-              aria-label="BloodBridge home"
-              className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+              aria-label="Blood Bond home"
+              className="inline-flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
             >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[#DC2626] text-white shadow-[0_10px_22px_-10px_rgba(220,38,38,0.9)]">
-                <Droplets className="size-5" />
-              </span>
+              <Image
+                src={logo}
+                alt="Blood Bond"
+                width={76}
+                height={76}
+                className="size-16 rounded-xl object-contain"
+              />
               <span className="font-heading text-xl font-bold tracking-tight">
-                Blood<span className="text-[#DC2626]">Bridge</span>
+                Blood<span className="text-[#DC2626]">Bond</span>
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#F8FAFC]/60">
@@ -119,7 +125,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#F8FAFC]/50 sm:flex-row">
-          <p>© 2026 BloodBridge. All rights reserved.</p>
+          <p>© 2026 Blood Bond. All rights reserved.</p>
           <p className="inline-flex items-center gap-1.5">
             Built with <Heart className="size-3.5 fill-[#DC2626] text-[#DC2626]" />{" "}
             for a healthier tomorrow.
