@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Droplets, ImagePlus, LoaderCircle } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -97,8 +98,11 @@ export default function SignUpPage() {
       };
       const imageUrl = data.data?.display_url ?? "";
       setForm((prev) => ({ ...prev, avatar: imageUrl }));
+      if (imageUrl) toast.success("Avatar uploaded successfully.");
     } catch {
-      setAvatarError("Avatar upload failed. You can try another image.");
+      const message = "Avatar upload failed. You can try another image.";
+      setAvatarError(message);
+      toast.error(message);
       setForm((prev) => ({ ...prev, avatar: "" }));
     } finally {
       setAvatarUploading(false);
@@ -111,11 +115,13 @@ export default function SignUpPage() {
 
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match.");
+      toast.error("Passwords do not match.");
       return;
     }
 
     if (!form.bloodGroup) {
       setError("Please select a blood group.");
+      toast.error("Please select a blood group.");
       return;
     }
 
@@ -132,13 +138,18 @@ export default function SignUpPage() {
       });
 
       if (signUpError) {
-        setError(signUpError.message || "Failed to create account.");
+        const message = signUpError.message || "Failed to create account.";
+        setError(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Account created! Please sign in.");
       router.push("/sign-in");
     } catch {
-      setError("Something went wrong. Please try again.");
+      const message = "Something went wrong. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

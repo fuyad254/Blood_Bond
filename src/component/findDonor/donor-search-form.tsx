@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { DISTRICTS, getUpazilas } from "@/lib/bd-locations";
@@ -41,7 +42,9 @@ const SearchFormFields = ({
         event.preventDefault();
 
         if (!hasAnyFilter) {
-            setError("Select at least one filter before searching.");
+            const message = "Select at least one filter before searching.";
+            setError(message);
+            toast.error(message);
             return;
         }
 
@@ -52,12 +55,14 @@ const SearchFormFields = ({
         if (form.upazila) params.set("upazila", form.upazila);
 
         const query = params.toString();
+        toast.success("Searching for donors...");
         router.push(query ? `${pathname}?${query}` : pathname);
     };
 
     const handleReset = () => {
         setForm({ bloodGroup: "", district: "", upazila: "" });
         setError("");
+        toast("Search filters cleared.", { icon: "🧹" });
         router.push(pathname);
     };
 

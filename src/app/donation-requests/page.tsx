@@ -1,4 +1,5 @@
 import { getDonationOnPublic } from "@/api/apiCallToBackend";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { IDonation } from "@/type/donationRequest";
 import { ArrowUpRight, CalendarDays, Clock, Droplets, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -51,16 +52,11 @@ const ViewButton = ({ id }: { id?: string }) => {
 };
 
 const RequestsFallback = () => (
-  <div
-    aria-label="Loading donation requests"
-    className="grid gap-4 sm:grid-cols-2 lg:hidden"
-  >
-    {[0, 1, 2, 3].map((item) => (
-      <div
-        key={item}
-        className="h-44 animate-pulse rounded-2xl border border-border bg-muted/40"
-      />
-    ))}
+  <div className="rounded-2xl border border-border/70 bg-card/80 px-6 py-14 shadow-sm">
+    <LoadingSpinner
+      label="Loading donation requests..."
+      description="Finding people who need your support"
+    />
   </div>
 );
 

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { toast } from "react-hot-toast";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -191,6 +192,7 @@ export default function ChatWidget() {
         content: "Sorry, something went wrong. Please try again.",
       };
       setMessages((previous) => [...previous, errorMessage]);
+      toast.error("Assistant is unavailable right now. Please try again.");
     } finally {
       // Re-enables input and send button automatically after response (or error).
       setIsLoading(false);

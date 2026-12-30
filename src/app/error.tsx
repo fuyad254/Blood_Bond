@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { AlertTriangle, RefreshCcw } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 export default function ErrorPage({
   reset,
@@ -8,6 +10,12 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    toast.error("We couldn't load this data. Please try again.", {
+      id: "route-error",
+    });
+  }, []);
+
   return (
     <main className="flex min-h-[70svh] items-center justify-center px-4 py-16">
       <section className="w-full max-w-lg rounded-3xl border border-destructive/20 bg-card p-8 text-center shadow-xl sm:p-10">

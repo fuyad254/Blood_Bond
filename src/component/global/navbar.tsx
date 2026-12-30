@@ -13,6 +13,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import logo from "@/assets/Blood Bond Donation App Logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -114,8 +115,11 @@ const Navbar = () => {
     try {
       setIsLoggingOut(true);
       await authClient.signOut();
+      toast.success("You have been signed out.");
       router.push("/sign-in");
       router.refresh();
+    } catch {
+      toast.error("Could not sign out. Please try again.");
     } finally {
       setIsLoggingOut(false);
     }

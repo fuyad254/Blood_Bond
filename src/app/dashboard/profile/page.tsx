@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, LoaderCircle, UserRound } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -112,9 +113,10 @@ export default function ProfilePage() {
 
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
     if (!apiKey) {
-      setAvatarError(
-        "ImageBB key is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to upload a new photo."
-      );
+      const message =
+        "ImageBB key is not configured. Add NEXT_PUBLIC_IMGBB_API_KEY to upload a new photo.";
+      setAvatarError(message);
+      toast.error(message);
       return;
     }
 
@@ -138,9 +140,12 @@ export default function ProfilePage() {
       const imageUrl = data.data?.display_url ?? "";
       if (imageUrl) {
         setForm((prev) => ({ ...prev, avatar: imageUrl }));
+        toast.success("Avatar uploaded successfully.");
       }
     } catch {
-      setAvatarError("Avatar upload failed. You can try another image.");
+      const message = "Avatar upload failed. You can try another image.";
+      setAvatarError(message);
+      toast.error(message);
     } finally {
       setAvatarUploading(false);
     }
@@ -162,15 +167,20 @@ export default function ProfilePage() {
       const data = (await response.json()) as { error?: string };
 
       if (!response.ok) {
-        setError(data.error || "Failed to update profile.");
+        const message = data.error || "Failed to update profile.";
+        setError(message);
+        toast.error(message);
         return;
       }
 
       setSuccess("Profile updated successfully.");
+      toast.success("Profile updated successfully.");
       await authClient.getSession();
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      const message = "Something went wrong. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSaving(false);
     }

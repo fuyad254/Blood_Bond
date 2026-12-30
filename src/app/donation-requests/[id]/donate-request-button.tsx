@@ -102,6 +102,7 @@
 
 import { FormEvent, useState } from "react";
 import { HeartHandshake } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -147,16 +148,27 @@ export default function DonateRequestButton({
     
     
 
+    const toastId = toast.loading("Confirming your donation...");
+
     try {
       setIsSaving(true);
-      console.log(submitData);
+      const result = await updateDonationStatusToDonatRequest(
+        requestId,
+        submitData
+      );
 
-      const result= await updateDonationStatusToDonatRequest(requestId, submitData)
-      console.log(result);
+      if (!result || result?.success === false) {
+        throw new Error("Donation confirmation failed");
+      }
 
+      toast.success("Thank you! Your donation has been confirmed.", {
+        id: toastId,
+      });
       setIsOpen(false);
-    } catch (error) {
-      console.error("Donation failed:", error);
+    } catch {
+      toast.error("We couldn't confirm your donation. Please try again.", {
+        id: toastId,
+      });
     } finally {
       setIsSaving(false);
     }

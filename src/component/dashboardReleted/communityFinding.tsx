@@ -1,6 +1,7 @@
 "use client";
 
 import {  useState } from "react";
+import { toast } from "react-hot-toast";
 import {
   Plus,
   Heart,
@@ -90,8 +91,11 @@ const handleDonate = async () => {
     donationAmount <= 0 ||
     donationAmount > 10000
   ) {
+    toast.error("Please enter an amount between $1 and $10,000.");
     return;
   }
+
+  const toastId = toast.loading("Starting secure checkout...");
 
   try {
     setIsLoading(true);
@@ -119,15 +123,17 @@ const handleDonate = async () => {
     }
 
     // Redirect customer to Stripe
+    toast.success("Redirecting to secure checkout...", { id: toastId });
     window.location.href = data.url;
 
   } catch (error) {
     console.error("Donation error:", error);
 
-    alert(
+    toast.error(
       error instanceof Error
         ? error.message
-        : "Something went wrong!"
+        : "Something went wrong!",
+      { id: toastId }
     );
 
     setIsLoading(false);

@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { Plus, Eye, Pencil, Trash2, Check, X } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { BloodGroup, IDonation, IDonationStatus } from "@/type/donationRequest";
 import type { IPaginationMeta } from "@/type/pagination";
 import Link from "next/link";
@@ -98,6 +99,7 @@ const AllRequestClient = ({
 
   const router = useRouter();
   const handleActions = async (id: string | undefined, statusData: string) => {
+    const toastId = toast.loading("Updating request status...");
     try {
       setActionError(null);
       const result = await updateDonationReuestStatus(id, {
@@ -106,10 +108,12 @@ const AllRequestClient = ({
 
       if (!result) throw new Error("Status update failed");
 
+      toast.success(`Request marked as ${statusData}.`, { id: toastId });
       router.refresh();
     } catch {
-      // Keep the UI stable and show an inline message instead of a console error.
-      setActionError("We couldn't update this request. Please try again.");
+      const message = "We couldn't update this request. Please try again.";
+      setActionError(message);
+      toast.error(message, { id: toastId });
     }
   };
 
@@ -142,17 +146,22 @@ const AllRequestClient = ({
       requestMessage: editDraft?.requestMessage,
     };
 
+    const toastId = toast.loading("Saving changes...");
+
     try {
       const result = await editDonationRequestData(editDraft?._id, updatedData);
 
       if (!result) throw new Error("Edit failed");
 
+      toast.success("Donation request updated successfully.", { id: toastId });
       setDialogMode(null);
       setSelectedRequest(null);
       setEditDraft(null);
       router.refresh();
     } catch {
-      setActionError("We couldn't save this request. Please try again.");
+      const message = "We couldn't save this request. Please try again.";
+      setActionError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setIsSave(false);
     }
@@ -169,16 +178,21 @@ const AllRequestClient = ({
     setIsDeleting(true);
     setActionError(null);
 
+    const toastId = toast.loading("Deleting request...");
+
     try {
       const result = await deleteDonation(selectedRequest._id);
 
       if (!result) throw new Error("Delete failed");
 
+      toast.success("Donation request deleted.", { id: toastId });
       setDialogMode(null);
       setSelectedRequest(null);
       router.refresh();
     } catch {
-      setActionError("We couldn't delete this request. Please try again.");
+      const message = "We couldn't delete this request. Please try again.";
+      setActionError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setIsDeleting(false);
     }

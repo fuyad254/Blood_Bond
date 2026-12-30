@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import { toast } from "react-hot-toast";
 
 import {
   Card,
@@ -106,25 +107,31 @@ export default function DonationRequestForm({
   };
 
  
-  // Ready for API integration
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     isSubmit(true);
+    const toastId = toast.loading("Submitting donation request...");
+
     const submissionData: IDonation = {
       ...formData,
       status: "pending",
       updatedAt: new Date().toISOString(),
     };
 
-    const result = await createDonation(submissionData);
+    try {
+      const result = await createDonation(submissionData);
 
-    if (result) {
+      if (!result) throw new Error("Failed to create donation request");
+
+      toast.success("Donation request submitted successfully.", { id: toastId });
       router.push("/dashboard");
+    } catch {
+      toast.error("Could not submit your request. Please try again.", {
+        id: toastId,
+      });
+    } finally {
       isSubmit(false);
     }
-    console.log(result);
-
-    // TODO: Implement API call here
   };
 
   return (

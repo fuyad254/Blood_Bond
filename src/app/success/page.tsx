@@ -13,6 +13,7 @@ import {
 
 import { stripe } from "@/lib/stripe";
 import { createFunding } from "@/api/apiCallToBackend";
+import { PaymentToast } from "@/components/payment-toast";
 
 interface SuccessPageProps {
   searchParams: Promise<{
@@ -73,6 +74,10 @@ export default async function SuccessPage({
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-12 flex items-center justify-center">
+      <PaymentToast
+        type="success"
+        message="Payment successful! Thank you for your contribution."
+      />
       <div className="w-full max-w-xl">
 
         {/* Success Card */}
@@ -207,6 +212,10 @@ export default async function SuccessPage({
 function PaymentNotConfirmed() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <PaymentToast
+        type="error"
+        message="We couldn't verify your payment. Please try again or contact support."
+      />
       <div className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-lg">
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
           <CalendarDays size={32} className="text-amber-600" />

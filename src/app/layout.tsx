@@ -6,6 +6,7 @@ import { Suspense } from "react";
 // Global chat widget (client component) shown on the full application.
 import ChatWidget from "@/component/chat/chat-widget";
 import { Footer } from "@/components/home/footer";
+import { AppToaster } from "@/components/ui/app-toaster";
 import logo from "@/assets/Blood Bond Donation App Logo.png";
 
 const geistSans = Geist({
@@ -19,7 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000"),
   title: {
     default: "Blood Bond",
     template: "%s | Blood Bond",
@@ -47,6 +48,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         {/* Floating AI chat assistant (bottom-right). Logged-out users can open/type but cannot submit. */}
         <ChatWidget />
+        {/* Global toast notifications */}
+        <AppToaster />
         </body>
     </html>
   );

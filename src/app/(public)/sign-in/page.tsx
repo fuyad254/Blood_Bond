@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Droplets, Eye, EyeOff } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -45,14 +46,19 @@ export default function SignInPage() {
       });
 
       if (signInError) {
-        setError(signInError.message || "Invalid email or password.");
+        const message = signInError.message || "Invalid email or password.";
+        setError(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Welcome back! You are signed in.");
       router.push("/");
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      const message = "Something went wrong. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

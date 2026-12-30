@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { UpdateUser } from "@/api/apiCallToBackend";
 import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
 import type { IPaginationMeta } from "@/type/pagination";
 
 export type UserRow = {
@@ -69,33 +70,35 @@ export function AllUsersTable({
     return users.filter((user) => user.status === filter);
   }, [users, filter]);
 
-  const router= useRouter()
-  const updateUserRoleOrStatus = async(
-    paylod: { status: string } | { role: string },id:string |undefined
+  const router = useRouter();
+  const updateUserRoleOrStatus = async (
+    payload: { status: string } | { role: string },
+    id: string | undefined,
+    successMessage: string
   ) => {
+    const toastId = toast.loading("Updating user...");
+    try {
+      const response = await UpdateUser(id, payload);
+      if (!response) throw new Error("Update failed");
 
-    const response= await UpdateUser(id, paylod)
-    if(response){
-      router.refresh()
+      toast.success(successMessage, { id: toastId });
+      router.refresh();
+    } catch {
+      toast.error("Could not update user. Please try again.", { id: toastId });
     }
-    console.log(response);
   };
 
-  const handleBlock = (id:string |undefined) => {
-    const status = { status: "blocked" };
-     updateUserRoleOrStatus(status,id);
+  const handleBlock = (id: string | undefined) => {
+    updateUserRoleOrStatus({ status: "blocked" }, id, "User blocked.");
   };
-  const handleUnblock = (id:string|undefined) => {
-    const status = { status: "active" };
-    updateUserRoleOrStatus(status,id);
+  const handleUnblock = (id: string | undefined) => {
+    updateUserRoleOrStatus({ status: "active" }, id, "User unblocked.");
   };
-  const handleMakeVolunteer = (id:string|undefined) => {
-    const role = { role: "volunteer" };
-    updateUserRoleOrStatus(role,id);
+  const handleMakeVolunteer = (id: string | undefined) => {
+    updateUserRoleOrStatus({ role: "volunteer" }, id, "User is now a volunteer.");
   };
-  const handleMakeAdmin = (id:string|undefined) => {
-    const role = { role: "admin" };
-    updateUserRoleOrStatus(role,id);
+  const handleMakeAdmin = (id: string | undefined) => {
+    updateUserRoleOrStatus({ role: "admin" }, id, "User is now an admin.");
   };
 
   return (

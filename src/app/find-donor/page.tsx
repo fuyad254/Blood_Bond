@@ -1,4 +1,5 @@
 import { getDonorsBySearch } from "@/api/apiCallToBackend";
+import { LoadingPanel } from "@/components/ui/loading-spinner";
 import DonorSearchForm from "@/component/findDonor/donor-search-form";
 import {
     parseDonorSearchQuery,
@@ -7,6 +8,7 @@ import {
 import type { IDonation } from "@/type/donationRequest";
 import { ArrowUpRight, CalendarDays, Droplets, MapPin } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -58,6 +60,128 @@ const ViewButton = ({ id }: { id?: string }) => {
     );
 };
 
+const DonorResults = async ({
+    query,
+}: {
+    query: string;
+}) => {
+    // Load data only when the search button is clicked (i.e. filters are present).
+    const donations: IDonation[] = await getDonorsBySearch(query);
+
+    return (
+        <section className="mt-8">
+            {donations.length === 0 ? (
+                <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center shadow-sm">
+                    <Droplets className="mx-auto size-10 text-muted-foreground/50" />
+                    <h2 className="mt-4 text-lg font-semibold text-foreground">
+                        No donors found
+                    </h2>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        No donation requests matched your search. Try
+                        adjusting the filters.
+                    </p>
+                </div>
+            ) : (
+                <>
+                    {/* Tabular view on larger screens */}
+                    <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block">
+                        <table className="w-full border-collapse text-left">
+                            <thead>
+                                <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                    <th className="px-6 py-5">Recipient name</th>
+                                    <th className="px-6 py-5">Location</th>
+                                    <th className="px-6 py-5">Blood group</th>
+                                    <th className="px-6 py-5">Date</th>
+                                    <th className="px-6 py-5">Time</th>
+                                    <th className="px-6 py-5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {donations.map((request, index) => (
+                                    <tr
+                                        key={request._id ?? index}
+                                        className="border-b border-border/70 transition last:border-0 hover:bg-muted/30"
+                                    >
+                                        <td className="px-6 py-5 font-semibold text-foreground">
+                                            {request.recipientName}
+                                        </td>
+                                        <td className="px-6 py-5 text-sm text-muted-foreground">
+                                            {getLocation(request)}
+                                        </td>
+                                        <td className="px-6 py-5">
+                                            <span className="inline-flex rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary">
+                                                {request.bloodGroup}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-5 text-sm text-foreground">
+                                            {formatDate(request.donationDate)}
+                                        </td>
+                                        <td className="px-6 py-5 text-sm text-muted-foreground">
+                                            {request.donationTime}
+                                        </td>
+                                        <td className="px-6 py-5 text-right">
+                                            <ViewButton id={request._id} />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Card view on smaller screens */}
+                    <div className="grid gap-4 sm:grid-cols-2 lg:hidden">
+                        {donations.map((request, index) => (
+                            <article
+                                key={request._id ?? index}
+                                className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <h2 className="font-semibold text-foreground">
+                                            {request.recipientName}
+                                        </h2>
+                                        <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                                            <MapPin className="size-3.5" />
+                                            {getLocation(request)}
+                                        </p>
+                                    </div>
+                                    <span className="shrink-0 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary">
+                                        {request.bloodGroup}
+                                    </span>
+                                </div>
+
+                                <div className="my-4 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm">
+                                    <div className="flex items-start gap-2">
+                                        <CalendarDays className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">
+                                                Date
+                                            </p>
+                                            <p className="mt-0.5 text-foreground">
+                                                {formatDate(request.donationDate)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                            Time
+                                        </p>
+                                        <p className="mt-0.5 text-foreground">
+                                            {request.donationTime}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <ViewButton id={request._id} />
+                            </article>
+                        ))}
+                    </div>
+                </>
+            )}
+        </section>
+    );
+};
+
 const FindDonorPage = async ({
     searchParams,
 }: {
@@ -88,11 +212,6 @@ const FindDonorPage = async ({
         return typeof value === "string" && value.trim().length > 0;
     });
 
-    // Load data only when the search button is clicked (i.e. filters are present).
-    const donations: IDonation[] = hasActiveFilters
-        ? await getDonorsBySearch(query)
-        : [];
-
     const initialQuery = parseDonorSearchQuery(search as DonorSearchParams);
 
     return (
@@ -114,116 +233,20 @@ const FindDonorPage = async ({
             <DonorSearchForm initialQuery={initialQuery} />
 
             {hasActiveFilters && (
-                <section className="mt-8">
-                    {donations.length === 0 ? (
-                        <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center shadow-sm">
-                            <Droplets className="mx-auto size-10 text-muted-foreground/50" />
-                            <h2 className="mt-4 text-lg font-semibold text-foreground">
-                                No donors found
-                            </h2>
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                No donation requests matched your search. Try
-                                adjusting the filters.
-                            </p>
+                <Suspense
+                    key={query}
+                    fallback={
+                        <div className="mt-8">
+                            <LoadingPanel
+                                label="Searching for donors..."
+                                description="Matching blood group and location"
+                                skeleton="table"
+                            />
                         </div>
-                    ) : (
-                        <>
-                            {/* Tabular view on larger screens */}
-                            <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block">
-                                <table className="w-full border-collapse text-left">
-                                    <thead>
-                                        <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                            <th className="px-6 py-5">Recipient name</th>
-                                            <th className="px-6 py-5">Location</th>
-                                            <th className="px-6 py-5">Blood group</th>
-                                            <th className="px-6 py-5">Date</th>
-                                            <th className="px-6 py-5">Time</th>
-                                            <th className="px-6 py-5 text-right">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {donations.map((request, index) => (
-                                            <tr
-                                                key={request._id ?? index}
-                                                className="border-b border-border/70 transition last:border-0 hover:bg-muted/30"
-                                            >
-                                                <td className="px-6 py-5 font-semibold text-foreground">
-                                                    {request.recipientName}
-                                                </td>
-                                                <td className="px-6 py-5 text-sm text-muted-foreground">
-                                                    {getLocation(request)}
-                                                </td>
-                                                <td className="px-6 py-5">
-                                                    <span className="inline-flex rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary">
-                                                        {request.bloodGroup}
-                                                    </span>
-                                                </td>
-                                                <td className="px-6 py-5 text-sm text-foreground">
-                                                    {formatDate(request.donationDate)}
-                                                </td>
-                                                <td className="px-6 py-5 text-sm text-muted-foreground">
-                                                    {request.donationTime}
-                                                </td>
-                                                <td className="px-6 py-5 text-right">
-                                                    <ViewButton id={request._id} />
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* Card view on smaller screens */}
-                            <div className="grid gap-4 sm:grid-cols-2 lg:hidden">
-                                {donations.map((request, index) => (
-                                    <article
-                                        key={request._id ?? index}
-                                        className="rounded-2xl border border-border bg-card p-5 shadow-sm"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <h2 className="font-semibold text-foreground">
-                                                    {request.recipientName}
-                                                </h2>
-                                                <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                                                    <MapPin className="size-3.5" />
-                                                    {getLocation(request)}
-                                                </p>
-                                            </div>
-                                            <span className="shrink-0 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary">
-                                                {request.bloodGroup}
-                                            </span>
-                                        </div>
-
-                                        <div className="my-4 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm">
-                                            <div className="flex items-start gap-2">
-                                                <CalendarDays className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                                                <div>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        Date
-                                                    </p>
-                                                    <p className="mt-0.5 text-foreground">
-                                                        {formatDate(request.donationDate)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Time
-                                                </p>
-                                                <p className="mt-0.5 text-foreground">
-                                                    {request.donationTime}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <ViewButton id={request._id} />
-                                    </article>
-                                ))}
-                            </div>
-                        </>
-                    )}
-                </section>
+                    }
+                >
+                    <DonorResults query={query} />
+                </Suspense>
             )}
         </main>
     );
