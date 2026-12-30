@@ -146,6 +146,7 @@ export default function SignUpPage() {
 
       toast.success("Account created! Please sign in.");
       router.push("/sign-in");
+      router.refresh()
     } catch {
       const message = "Something went wrong. Please try again.";
       setError(message);

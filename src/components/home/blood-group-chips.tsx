@@ -47,11 +47,11 @@ export function BloodGroupChips() {
 
         <div className="mt-8 flex justify-center">
           <Link
-            href="/search"
+            href="/donation-requests"
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#DC2626] transition-colors hover:text-[#B91C1C]"
           >
             <Search className="size-4" />
-            Browse all donors by location
+            Browse all donors
             <ArrowUpRight className="size-4" />
           </Link>
         </div>
